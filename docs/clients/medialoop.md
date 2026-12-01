@@ -131,6 +131,12 @@ All from `JambaHR <noreply@jambahr.com>`, reply-to support@. Delivery status per
 
 ---
 
+## 4b. Policy acknowledgement emails (2026-12-01)
+
+- Sakshi uploaded **Medialoop_Workplace Conduct Policy** (`a6acb5c4-2f4d-4219-8af7-9b7250c27b74`, type-name signature, company-wide) on 1 Dec 17:37 IST. At the time uploads sent no email, so nobody was told.
+- New feature (CLAUDE.md "Document acknowledgement notifications"): uploads now email everyone a link + in-app notification. After it deploys, announce this policy **once**: Sakshi clicks **Notify employees** on its row, or run `npx tsx --env-file=.env.local scripts/notify-document.ts a6acb5c4-2f4d-4219-8af7-9b7250c27b74 --send` from `apps/web`.
+- Older policies (Leave, WFH, Diwali Bonus) keep relying on the Monday reminder. They also show the button; pressing it emails only the people who haven't acknowledged yet, once.
+
 ## 5. Data quality issues (open)
 
 - **Sameer Atar's first name is blank** (it read "Sameer" on 2026-10-01 morning; edited since). Re-enter in Employees → Edit.

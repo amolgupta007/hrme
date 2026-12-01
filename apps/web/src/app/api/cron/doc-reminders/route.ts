@@ -4,6 +4,10 @@ import { render } from "@react-email/render";
 import { resend, FROM_EMAIL } from "@/lib/resend";
 import { DocReminderEmail } from "@/components/emails/doc-reminder";
 import { notifyDocAck } from "@/lib/mobile/notify";
+import { documentUrl } from "@/lib/documents/notify";
+
+/** A document announced (emailed) this recently is left out of the weekly reminder. */
+const RECENTLY_NOTIFIED_MS = 3 * 24 * 60 * 60 * 1000;
 
 export async function GET(req: Request) {
   // Verify Vercel Cron secret
@@ -18,10 +22,19 @@ export async function GET(req: Request) {
     // Get all docs that require acknowledgment
     const { data: docs, error: docsError } = await supabase
       .from("documents")
-      .select("id, name, category, org_id, is_company_wide, employee_id")
+      .select("id, name, category, org_id, is_company_wide, employee_id, notified_at")
       .eq("requires_acknowledgment", true);
 
     if (docsError || !docs || docs.length === 0) {
+      return NextResponse.json({ sent: 0 });
+    }
+
+    // Employees were just emailed about these on upload — don't remind them days later.
+    const now = Date.now();
+    const docsToRemind = (docs as any[]).filter(
+      (d) => !d.notified_at || now - new Date(d.notified_at).getTime() >= RECENTLY_NOTIFIED_MS
+    );
+    if (docsToRemind.length === 0) {
       return NextResponse.json({ sent: 0 });
     }
 
@@ -35,7 +48,7 @@ export async function GET(req: Request) {
     );
 
     // Get all active employees per org
-    const orgIds = [...new Set((docs as any[]).map((d: any) => d.org_id))];
+    const orgIds = [...new Set(docsToRemind.map((d: any) => d.org_id))];
     const { data: employees } = await supabase
       .from("employees")
       .select("id, email, first_name, last_name, org_id")
@@ -49,10 +62,10 @@ export async function GET(req: Request) {
     // Build per-employee pending doc list
     const pendingByEmployee: Record<
       string,
-      { employee: any; docs: { name: string; category: string }[] }
+      { employee: any; docs: { id: string; name: string; category: string }[] }
     > = {};
 
-    for (const doc of docs as any[]) {
+    for (const doc of docsToRemind) {
       // Determine which employees should acknowledge this doc
       const eligible = (employees as any[]).filter((emp) => {
         if (emp.org_id !== doc.org_id) return false;
@@ -72,6 +85,7 @@ export async function GET(req: Request) {
           pendingByEmployee[emp.id] = { employee: emp, docs: [] };
         }
         pendingByEmployee[emp.id].docs.push({
+          id: doc.id,
           name: doc.name,
           category: doc.category ?? "Document",
         });
@@ -102,7 +116,9 @@ export async function GET(req: Request) {
           DocReminderEmail({
             employeeName: `${employee.first_name} ${employee.last_name}`,
             pendingDocs: pending,
-            dashboardUrl: "https://jambahr.com/dashboard/documents",
+            // One pending document → link straight to it; several → the list.
+            dashboardUrl:
+              pending.length === 1 ? documentUrl(pending[0].id) : "https://jambahr.com/dashboard/documents",
           })
         );
 

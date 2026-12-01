@@ -19,11 +19,13 @@ export type PendingCounts = {
   objectives: number;
   /** Announcements waiting for the caller's acknowledgement. */
   announcements: number;
+  /** Newest document still waiting for the caller's acknowledgement (bell deep link). */
+  latestDocumentToAck: { id: string; name: string } | null;
 };
 
 export async function getPendingCounts(): Promise<PendingCounts> {
   const ctx = await getOrgContext();
-  if (!ctx) return { leaves: 0, documents: 0, objectives: 0, announcements: 0 };
+  if (!ctx) return { leaves: 0, documents: 0, objectives: 0, announcements: 0, latestDocumentToAck: null };
 
   const supabase = createAdminSupabase();
 
@@ -44,9 +46,10 @@ export async function getPendingCounts(): Promise<PendingCounts> {
       .eq("status", "pending"),
     supabase
       .from("documents")
-      .select("id")
+      .select("id, name")
       .eq("org_id", ctx.orgId)
-      .eq("requires_acknowledgment", true),
+      .eq("requires_acknowledgment", true)
+      .order("created_at", { ascending: false }),
     myEmployeeId
       ? supabase
           .from("document_acknowledgments")
@@ -61,12 +64,13 @@ export async function getPendingCounts(): Promise<PendingCounts> {
   ]);
 
   const ackedIds = new Set(((acksResult as any).data ?? []).map((a: any) => a.document_id));
-  const unacknowledgedDocs = (docsResult.data ?? []).filter((d: any) => !ackedIds.has(d.id)).length;
+  const pendingDocs = (docsResult.data ?? []).filter((d: any) => !ackedIds.has(d.id)) as { id: string; name: string }[];
 
   return {
     leaves: leavesResult.count ?? 0,
-    documents: unacknowledgedDocs,
+    documents: pendingDocs.length,
     objectives: objectivesCount,
     announcements: pendingAnnouncementAcks.length,
+    latestDocumentToAck: pendingDocs[0] ? { id: pendingDocs[0].id, name: pendingDocs[0].name } : null,
   };
 }

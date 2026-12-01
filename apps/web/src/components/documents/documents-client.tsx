@@ -4,12 +4,12 @@ import * as React from "react";
 import {
   Search, Upload, FileText, FileImage, File, Trash2,
   Download, Building2, User, AlertCircle, CheckCircle2,
-  Lock, Users, PenLine,
+  Lock, Users, PenLine, Send,
 } from "lucide-react";
 import { toast } from "sonner";
 import { cn, formatDate } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
-import { deleteDocument, acknowledgeDocument } from "@/actions/documents";
+import { deleteDocument, acknowledgeDocument, notifyEmployeesAboutDocument } from "@/actions/documents";
 import { UploadDialog } from "./upload-dialog";
 import { AcknowledgeDialog } from "./acknowledge-dialog";
 import { SignedRecordsTab } from "./signed-records-tab";
@@ -54,6 +54,8 @@ interface DocumentsClientProps {
   employees: Employee[];
   role: UserRole;
   signedRecords: SignedRecord[];
+  /** From `?doc=<id>` (the link in acknowledgement emails): open this document. */
+  focusDocId?: string | null;
 }
 
 export function DocumentsClient({
@@ -61,6 +63,7 @@ export function DocumentsClient({
   employees,
   role,
   signedRecords,
+  focusDocId = null,
 }: DocumentsClientProps) {
   const canManage = hasPermission(role, "admin");
   const [activeTab, setActiveTab] = React.useState<SpaceTab>("company_wide");
@@ -69,6 +72,39 @@ export function DocumentsClient({
   const [deleting, setDeleting] = React.useState<string | null>(null);
   const [acknowledging, setAcknowledging] = React.useState<string | null>(null);
   const [signDoc, setSignDoc] = React.useState<DocumentWithUrl | null>(null);
+  const [notifying, setNotifying] = React.useState<string | null>(null);
+  const [highlightId, setHighlightId] = React.useState<string | null>(null);
+  const focusHandled = React.useRef(false);
+
+  // Deep link from an email / the bell: switch to the document's tab, scroll to
+  // it, highlight it, and open the signature dialog if it still needs signing.
+  React.useEffect(() => {
+    if (!focusDocId || focusHandled.current) return;
+    focusHandled.current = true;
+    const doc = documents.find((d) => d.id === focusDocId);
+    if (!doc) {
+      toast.error("This document isn't available in your current organisation.");
+      return;
+    }
+    setActiveTab(doc.space);
+    setSearch("");
+    setHighlightId(doc.id);
+    if (doc.requires_acknowledgment && !doc.acknowledged_by_me && doc.ack_method === "type_name") {
+      setSignDoc(doc);
+    }
+  }, [focusDocId, documents]);
+
+  React.useEffect(() => {
+    if (!highlightId) return;
+    const frame = requestAnimationFrame(() => {
+      window.document.getElementById(`doc-${highlightId}`)?.scrollIntoView({ behavior: "smooth", block: "center" });
+    });
+    const timer = setTimeout(() => setHighlightId(null), 4000);
+    return () => {
+      cancelAnimationFrame(frame);
+      clearTimeout(timer);
+    };
+  }, [highlightId]);
 
   const tabs: { id: SpaceTab; label: string; icon: React.ReactNode }[] = [
     { id: "company_wide", label: "Company Wide", icon: <Users className="h-4 w-4" /> },
@@ -99,6 +135,19 @@ export function DocumentsClient({
     setDeleting(null);
     if (result.success) {
       toast.success("Document deleted");
+    } else {
+      toast.error(result.error);
+    }
+  }
+
+  async function handleNotify(doc: DocumentWithUrl) {
+    if (!confirm(`Email and notify everyone who hasn't acknowledged "${doc.name}" yet? This can only be sent once.`)) return;
+    setNotifying(doc.id);
+    const result = await notifyEmployeesAboutDocument(doc.id);
+    setNotifying(null);
+    if (result.success) {
+      const { notified, emailed } = result.data;
+      toast.success(`Notified ${notified} ${notified === 1 ? "employee" : "employees"} (${emailed} ${emailed === 1 ? "email" : "emails"} sent)`);
     } else {
       toast.error(result.error);
     }
@@ -187,7 +236,14 @@ export function DocumentsClient({
             <div className="rounded-xl border border-border bg-card overflow-hidden">
               <div className="divide-y divide-border">
                 {filtered.map((doc) => (
-                  <div key={doc.id} className="flex items-center gap-4 px-4 py-3 hover:bg-muted/30 transition-colors">
+                  <div
+                    key={doc.id}
+                    id={`doc-${doc.id}`}
+                    className={cn(
+                      "flex items-center gap-4 px-4 py-3 hover:bg-muted/30 transition-colors",
+                      highlightId === doc.id && "bg-primary/10 ring-2 ring-inset ring-primary"
+                    )}
+                  >
                     <FileIcon mime={doc.mime_type} />
 
                     <div className="flex-1 min-w-0">
@@ -252,6 +308,19 @@ export function DocumentsClient({
                             {acknowledging === doc.id ? "Saving..." : "Acknowledge"}
                           </Button>
                         )
+                      )}
+                      {canManage && doc.space === "company_wide" && doc.requires_acknowledgment && !doc.notified_at && (
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          className="h-8 text-xs"
+                          onClick={() => handleNotify(doc)}
+                          disabled={notifying === doc.id}
+                          title="Email and notify everyone who hasn't acknowledged this document yet"
+                        >
+                          <Send className="mr-1.5 h-3.5 w-3.5" />
+                          {notifying === doc.id ? "Sending..." : "Notify employees"}
+                        </Button>
                       )}
                       {doc.signed_url && (
                         <a href={doc.signed_url} target="_blank" rel="noopener noreferrer" download>

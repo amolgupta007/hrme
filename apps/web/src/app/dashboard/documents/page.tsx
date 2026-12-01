@@ -7,7 +7,12 @@ import { DocumentsClient } from "@/components/documents/documents-client";
 import { UpgradeGate } from "@/components/layout/upgrade-gate";
 import { hasFeature } from "@/config/plans";
 
-export default async function DocumentsPage() {
+export default async function DocumentsPage({
+  searchParams,
+}: {
+  searchParams?: { doc?: string | string[] };
+}) {
+  const focusDocId = typeof searchParams?.doc === "string" ? searchParams.doc : null;
   const userCtx = await getCurrentUser();
   const plan = userCtx?.plan ?? "starter";
 
@@ -62,6 +67,7 @@ export default async function DocumentsPage() {
         employees={employees}
         role={role}
         signedRecords={signedRecords}
+        focusDocId={focusDocId}
       />
     </div>
   );

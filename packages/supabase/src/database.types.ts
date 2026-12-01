@@ -2489,6 +2489,7 @@ export type Database = {
           is_company_wide: boolean
           mime_type: string
           name: string
+          notified_at: string | null
           org_id: string
           requires_acknowledgment: boolean
           space: string
@@ -2508,6 +2509,7 @@ export type Database = {
           is_company_wide?: boolean
           mime_type?: string
           name: string
+          notified_at?: string | null
           org_id: string
           requires_acknowledgment?: boolean
           space?: string
@@ -2527,6 +2529,7 @@ export type Database = {
           is_company_wide?: boolean
           mime_type?: string
           name?: string
+          notified_at?: string | null
           org_id?: string
           requires_acknowledgment?: boolean
           space?: string

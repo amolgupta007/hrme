@@ -725,6 +725,17 @@ Admins can target an announcement at **Everyone** (default) or departments ∪ e
 - **Types** for 109 were hand-added to `database.types.ts` in generator format (no CLI token locally); a real `db:generate` should reproduce them.
 - **Not built**: mobile acknowledge flow (mobile Home still shows announcements, no ack button), automatic reminder cron, attachments/expiry. Documents' own acknowledgement flow is unchanged.
 
+## Document acknowledgement notifications (2026-12-01, branch `claude/focused-thompson-l6sc9z`)
+
+Uploading a company-wide document with "Requires employee acknowledgment" used to send nothing; staff first heard about it from the Monday `doc-reminders` cron.
+
+- **Trigger:** `uploadDocument` with `space = company_wide` + ack required + the dialog's **"Email & notify employees now"** box (ticked by default; `notify_employees` form field). Rule: `shouldNotifyOnUpload` in `src/lib/documents/notify.ts`.
+- **What goes out** (`notifyDocumentPublished`, plain module — gotcha #85): a `notifications` row of type `doc_ack` (`data.documentId`) + push for every employee not `terminated`/`inactive` (**uploader included**, `on_leave` included, anyone who already acknowledged excluded), and a Resend batch email (`document-published.tsx`, from `FROM_EMAIL`) to those with an email. Runs via `waitUntil`, never fails the upload.
+- **Link:** `documentUrl(id)` = `/dashboard/documents?doc=<id>`. The page passes `focusDocId` to `DocumentsClient`, which switches tab, scrolls to and highlights the row, and opens the sign dialog for `type_name` docs still pending.
+- **Sent once:** `documents.notified_at` (migration **126**) is claimed with a conditional update before sending. Admins get a **Notify employees** row button for ack docs never announced (uploaded unticked, or before this shipped); `scripts/notify-document.ts <id> [--send]` does the same from a terminal.
+- **Weekly cron** skips documents announced in the last 3 days, and links straight to the document when only one is pending.
+- **Web bell:** `getPendingCounts().latestDocumentToAck` — with one pending document the bell item reads `Acknowledge “<name>”` and deep-links to it.
+
 ## Late-Punch Policy Module (Settings → Attendance) — shipped 2026-06-16
 
 Optional, per-org rule: employees who clock in late more than N days in an IST calendar month become bonus-ineligible that month; notified via email + WhatsApp. Off by default (`late_policies.enabled`). Whole feature dark when disabled. Spec/plan/operator doc: `docs/superpowers/specs/2026-06-16-late-punch-policy-design.md`, `docs/superpowers/plans/2026-06-16-late-punch-policy.md`, `docs/late-punch-policy.md`.

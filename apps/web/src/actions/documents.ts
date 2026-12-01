@@ -6,6 +6,7 @@ import { createAdminSupabase } from "@/lib/supabase/server";
 import { getCurrentUser, isAdmin } from "@/lib/current-user";
 import { ingestDocument, deleteDocumentChunks } from "@/lib/assistant/ingest-document";
 import { waitUntil } from "@vercel/functions";
+import { notifyDocumentPublished, shouldNotifyOnUpload } from "@/lib/documents/notify";
 import type { ActionResult } from "@/types";
 
 // ---- Context helper ----
@@ -37,6 +38,8 @@ export type DocumentWithUrl = {
   employee_name: string | null;
   uploaded_by: string;
   created_at: string;
+  /** When employees were emailed about it (ack request). Null = never announced. */
+  notified_at: string | null;
 };
 
 export type AckEntry = {
@@ -138,6 +141,7 @@ export async function listDocuments(): Promise<ActionResult<DocumentWithUrl[]>> 
           ? `${doc.employees.first_name} ${doc.employees.last_name}`
           : null,
         uploaded_by: doc.uploaded_by,
+        notified_at: doc.notified_at ?? null,
         created_at: doc.created_at,
       } satisfies DocumentWithUrl;
     })
@@ -245,6 +249,8 @@ export async function uploadDocument(formData: FormData): Promise<ActionResult<v
     : null;
   const requiresAck = ackMethod !== "none";
   const isCompanyWide = space === "company_wide";
+  // "Email & notify employees now" in the upload dialog; on unless explicitly unticked.
+  const notifyEmployees = (formData.get("notify_employees") as string | null) !== "false";
 
   if (file.size > 10 * 1024 * 1024) {
     return { success: false, error: "File too large — maximum 10 MB" };
@@ -320,8 +326,51 @@ export async function uploadDocument(formData: FormData): Promise<ActionResult<v
     );
   }
 
+  // Email + in-app notify everyone who must acknowledge it (non-blocking; never fails the upload).
+  if (newDoc && shouldNotifyOnUpload({ space, requiresAck, notifyFlag: notifyEmployees })) {
+    const newDocId = (newDoc as { id: string }).id;
+    waitUntil(
+      notifyDocumentPublished(supabase, { orgId: ctx.orgId, documentId: newDocId }).catch((err) =>
+        console.error("[documents] notifyDocumentPublished failed:", err)
+      )
+    );
+  }
+
   revalidatePath("/dashboard/documents");
   return { success: true, data: undefined };
+}
+
+/**
+ * Admin: email + in-app notify the company about a document that needs
+ * acknowledgement, for documents uploaded without notifying (or before this
+ * feature existed). Sends at most once per document.
+ */
+export async function notifyEmployeesAboutDocument(
+  documentId: string
+): Promise<ActionResult<{ notified: number; emailed: number }>> {
+  const user = await getCurrentUser();
+  if (!user) return { success: false, error: "Not authenticated" };
+  if (!isAdmin(user.role)) return { success: false, error: "Only admins can notify employees" };
+  const ctx = await getOrgContext();
+  if (!ctx) return { success: false, error: "Not authenticated" };
+
+  try {
+    const result = await notifyDocumentPublished(createAdminSupabase(), { orgId: ctx.orgId, documentId });
+    revalidatePath("/dashboard/documents");
+    switch (result.status) {
+      case "notified":
+        return { success: true, data: { notified: result.notified, emailed: result.emailed } };
+      case "already_notified":
+        return { success: false, error: "Employees have already been notified about this document" };
+      case "not_applicable":
+        return { success: false, error: "Only company-wide documents that need acknowledgement can be sent" };
+      default:
+        return { success: false, error: "Document not found" };
+    }
+  } catch (err) {
+    console.error("[documents] notifyEmployeesAboutDocument failed:", err);
+    return { success: false, error: "Couldn't notify employees. Please try again." };
+  }
 }
 
 export async function deleteDocument(id: string): Promise<ActionResult<void>> {

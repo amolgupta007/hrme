@@ -57,9 +57,19 @@ export function Header({
     },
     (badges?.documents ?? 0) > 0 && {
       icon: <FileText className="h-4 w-4 text-indigo-500" />,
-      label: "Documents to acknowledge",
+      label:
+        badges!.documents === 1 && badges!.latestDocumentToAck
+          ? `Acknowledge “${badges!.latestDocumentToAck.name}”`
+          : "Documents to acknowledge",
+      subtitle:
+        badges!.documents > 1 && badges!.latestDocumentToAck
+          ? `Newest: ${badges!.latestDocumentToAck.name}`
+          : undefined,
       count: badges!.documents,
-      href: "/dashboard/documents",
+      href:
+        badges!.documents === 1 && badges!.latestDocumentToAck
+          ? `/dashboard/documents?doc=${badges!.latestDocumentToAck.id}`
+          : "/dashboard/documents",
       color: "bg-indigo-50 dark:bg-indigo-950/40",
     },
     (badges?.announcements ?? 0) > 0 && {

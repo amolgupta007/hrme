@@ -52,6 +52,7 @@ export function UploadDialog({ open, onOpenChange, employees }: UploadDialogProp
   const [employeeId, setEmployeeId] = React.useState("");
   const [requiresAck, setRequiresAck] = React.useState(false);
   const [ackMethod, setAckMethod] = React.useState<"type_name" | "audit_trail">("audit_trail");
+  const [notifyEmployees, setNotifyEmployees] = React.useState(true);
   const [loading, setLoading] = React.useState(false);
   const inputRef = React.useRef<HTMLInputElement>(null);
 
@@ -64,6 +65,7 @@ export function UploadDialog({ open, onOpenChange, employees }: UploadDialogProp
       setEmployeeId("");
       setRequiresAck(false);
       setAckMethod("audit_trail");
+      setNotifyEmployees(true);
     }
   }, [open]);
 
@@ -88,13 +90,15 @@ export function UploadDialog({ open, onOpenChange, employees }: UploadDialogProp
       "ack_method",
       space === "company_wide" && requiresAck ? ackMethod : "none"
     );
+    const willNotify = space === "company_wide" && requiresAck && notifyEmployees;
+    fd.append("notify_employees", willNotify ? "true" : "false");
 
     setLoading(true);
     const result = await uploadDocument(fd);
     setLoading(false);
 
     if (result.success) {
-      toast.success("Document uploaded");
+      toast.success(willNotify ? "Document uploaded · employees are being notified" : "Document uploaded");
       onOpenChange(false);
     } else {
       toast.error(result.error);
@@ -281,6 +285,24 @@ export function UploadDialog({ open, onOpenChange, employees }: UploadDialogProp
                           </div>
                         </label>
                       ))}
+                    </div>
+
+                    <div className="flex items-start gap-3 pt-2">
+                      <input
+                        id="notify_employees"
+                        type="checkbox"
+                        className="mt-0.5 h-4 w-4 rounded border-input accent-primary"
+                        checked={notifyEmployees}
+                        onChange={(e) => setNotifyEmployees(e.target.checked)}
+                      />
+                      <div>
+                        <Label.Root htmlFor="notify_employees" className="text-sm font-medium cursor-pointer">
+                          Email &amp; notify employees now
+                        </Label.Root>
+                        <p className="text-xs text-muted-foreground mt-0.5">
+                          Everyone in the company gets an email and an in-app notification with a link to this document.
+                        </p>
+                      </div>
                     </div>
                   </div>
                 )}

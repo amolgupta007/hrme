@@ -61,7 +61,7 @@ const iconMap: Record<string, LucideIcon> = {
 };
 
 // Map nav href to badge key
-const BADGE_MAP: Record<string, keyof PendingCounts> = {
+const BADGE_MAP: Record<string, "leaves" | "documents" | "objectives" | "announcements"> = {
   "/dashboard/leaves": "leaves",
   "/dashboard/documents": "documents",
   "/dashboard/objectives": "objectives",

@@ -736,6 +736,15 @@ Uploading a company-wide document with "Requires employee acknowledgment" used t
 - **Weekly cron** skips documents announced in the last 3 days, and links straight to the document when only one is pending.
 - **Web bell:** `getPendingCounts().latestDocumentToAck` — with one pending document the bell item reads `Acknowledge “<name>”` and deep-links to it.
 
+## Employee reports (2026-12-07, branch `claude/focused-thompson-l6sc9z`)
+
+Per-employee report for admins (Medialoop asked for "everything about each employee"). Attendance → **Reports** → **Employee report** card: pick an employee or **All employees** + the tab's period (≤92 days) → **Download PDF** / **Download CSV**.
+
+- **Contents:** profile (code, designation, department, joining date, arrangement, managers, contact), summary tiles (present, absent, leave days, WFH, late arrivals, average clock-in, total hours, auto clock-outs), leave balances for the calendar year of the period's end (approved requests + `leave_adjustments` ledger, same rule as every balance card), leave requests in the period (all statuses), late arrivals (+ excused) and `late_penalty_events`, WFH requests, day-by-day attendance. **Never salary, PAN or Aadhaar.**
+- **Code:** pure assembly + sectioned CSV in `src/lib/reports/employee-report.ts`; fetch in `fetch-employee-report.ts` (reuses `fetchAttendanceReportData`, which gained an `employeeIds` filter, so both reports always agree); PDF `employee-report-pdf.tsx` (portrait, one employee per page); routes `GET /api/reports/employee/{pdf,csv}?employeeId=<uuid|all>&from&to` via `employee-report-request.ts` — **owner/admin only**, org-scoped, an employee outside the org → 404. All plain modules (gotcha #85).
+- **"All employees"** is one combined PDF (each person starts a new page), not a ZIP — no zip dependency in the repo.
+- `/dashboard/attendance?tab=<my|team|team-today|roster|overtime|daily|reports|late>` now opens that tab (assistant links had been landing on the default tab).
+
 ## Late-Punch Policy Module (Settings → Attendance) — shipped 2026-06-16
 
 Optional, per-org rule: employees who clock in late more than N days in an IST calendar month become bonus-ineligible that month; notified via email + WhatsApp. Off by default (`late_policies.enabled`). Whole feature dark when disabled. Spec/plan/operator doc: `docs/superpowers/specs/2026-06-16-late-punch-policy-design.md`, `docs/superpowers/plans/2026-06-16-late-punch-policy.md`, `docs/late-punch-policy.md`.

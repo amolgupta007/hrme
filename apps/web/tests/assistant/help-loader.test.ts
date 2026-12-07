@@ -5,7 +5,7 @@ describe("help loader", () => {
   beforeEach(() => clearHelpCache());
 
   it("loads all 59 help articles", () => {
-    expect(listHelpArticles().length).toBe(64);
+    expect(listHelpArticles().length).toBe(65);
   });
 
   it("returns null for unknown id", () => {

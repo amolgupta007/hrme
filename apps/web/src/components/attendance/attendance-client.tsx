@@ -100,6 +100,17 @@ export function AttendanceClient({ today, history, team, employees, isManager, i
   const [loading, setLoading] = useState(false);
   const [liveTime, setLiveTime] = useState("");
   const [activeTab, setActiveTab] = useState<"my" | "team" | "roster" | "overtime" | "daily" | "reports" | "late">(isManager ? "team" : "my");
+
+  // Deep link: /dashboard/attendance?tab=reports (assistant "Take me there", help articles).
+  // Each tab still checks the viewer's role when it renders, so a link can't widen access.
+  useEffect(() => {
+    const tab = new URLSearchParams(window.location.search).get("tab");
+    const map: Record<string, typeof activeTab> = {
+      my: "my", team: "team", "team-today": "team", roster: "roster", overtime: "overtime",
+      daily: "daily", locations: "daily", reports: "reports", late: "late",
+    };
+    if (tab && map[tab]) setActiveTab(map[tab]);
+  }, []);
   const [filterEmployee, setFilterEmployee] = useState("");
   const [punchTimeline, setPunchTimeline] = useState<AttendanceRecord | null>(null);
   const [filteredHistory, setFilteredHistory] = useState<AttendanceRecord[]>(history);

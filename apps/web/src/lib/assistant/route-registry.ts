@@ -252,6 +252,15 @@ export const ROUTE_REGISTRY = {
     required_plan: "starter",
     required_org_feature: "attendanceEnabled",
   },
+  attendance_reports: {
+    path: "/dashboard/attendance",
+    params: { tab: "reports" },
+    label: "Download employee and attendance reports",
+    description: "One employee's full record (attendance, leave, balances, WFH, late arrivals) or the everyone register, as PDF or CSV.",
+    required_role: "admin",
+    required_plan: "starter",
+    required_org_feature: "attendanceEnabled",
+  },
   late_arrival_penalties: {
     path: "/dashboard/attendance",
     params: { tab: "late" },

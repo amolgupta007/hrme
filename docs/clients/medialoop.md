@@ -137,6 +137,12 @@ All from `JambaHR <noreply@jambahr.com>`, reply-to support@. Delivery status per
 - New feature (CLAUDE.md "Document acknowledgement notifications"): uploads now email everyone a link + in-app notification. After it deploys, announce this policy **once**: Sakshi clicks **Notify employees** on its row, or run `npx tsx --env-file=.env.local scripts/notify-document.ts a6acb5c4-2f4d-4219-8af7-9b7250c27b74 --send` from `apps/web`.
 - Older policies (Leave, WFH, Diwali Bonus) keep relying on the Monday reminder. They also show the button; pressing it emails only the people who haven't acknowledged yet, once.
 
+## 4c. Employee reports (2026-12-07)
+
+- Admins asked for individual reports of each employee (leave, absences, everything). Built: Attendance → Reports → **Employee report** (PDF/CSV, one person or all). See CLAUDE.md "Employee reports".
+- Medialoop has **no departments**, so the older attendance register can't be narrowed — the employee report is the way to get one person.
+- Sample checked against Vedika's real Nov 2026 data: 14 days present, 2 absent (16 Nov; 17 Nov approved WFH with no clock-in), 9 counted lates / 111 min, CL 7 → 4 used (1 leave + 3 late deductions).
+
 ## 5. Data quality issues (open)
 
 - **Sameer Atar's first name is blank** (it read "Sameer" on 2026-10-01 morning; edited since). Re-enter in Employees → Edit.

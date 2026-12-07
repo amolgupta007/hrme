@@ -1,6 +1,6 @@
 # PRD — Payroll Admin ("Accountant") access
 
-**Status:** Draft for review · **Date:** 2026-12-07 · **Tier:** Business (needs the `payroll` feature)
+**Status:** Approved (decisions recorded 2026-12-07, §11) · **Date:** 2026-12-07 · **Tier:** Business (needs the `payroll` feature)
 **Author:** Claude Code (planning only, no code yet)
 
 ---
@@ -24,7 +24,7 @@ We need a way to give someone **all of payroll and nothing else**.
 
 **Non-goals (v1)**
 - A general custom-roles / permission-builder system. We build one well-scoped grant and shape it so more can follow.
-- Hiding salaries from regular admins ("salary confidentiality"). This is listed as Phase 3.
+- Hiding salaries from regular admins ("salary confidentiality"). In the backlog (§9).
 - Mobile payroll-admin screens. Mobile has no admin payroll UI today.
 
 ## 3. Naming
@@ -34,7 +34,7 @@ User-facing name: **Payroll Admin**, with the helper text *"For your accountant 
 - "Payroll Admin" reads correctly next to "Admin" in the role dropdown.
 - Internal name: `payroll_access = 'manage'`.
 
-(Open question Q1: if you prefer "Accountant" in the UI, change only the label. Nothing else in this PRD depends on the name.)
+**Decided:** the name is "Payroll Admin".
 
 ## 4. Key design decision — a *grant*, not a fifth role
 
@@ -85,6 +85,7 @@ This leaves room for more grants later (e.g. `hiring_access`, `attendance_access
 | View / download / email any payslip | admin | ✅ | `getPayslipView`, `/api/payroll/payslips/[id]/pdf`, `sendPayslipEmail` |
 | Override "bonus-ineligible" late flag | admin | ✅ | `overrideLateFlag` — a payroll decision shown on the payroll badge |
 | Push approved overtime to payroll | admin | ✅ | `pushOvertimeToPayroll` (Phase 2; approving OT itself stays manager/admin) |
+| Pay contractors (RazorpayX) | admin | ✅ | `payContractors` (Phase 2) |
 
 ### 5.2 Payroll settings
 
@@ -110,12 +111,12 @@ Add / edit / terminate employees · change roles · approve leave, WFH or regula
 ## 6. Rules and edge cases
 
 1. **Grant / revoke**: owner or admin only. A PA can never grant it, including to themselves. Writes `payroll_audit_log` (`action='payroll_access_granted' | 'revoked'`, actor, target).
-2. **Self-pay guard (segregation of duties)**: a PA **cannot change their own salary structure, revision, entry or line items**, or approve a disbursement batch that pays them, when another payroll-capable person exists. Owner/admin must do those. They *can* see their own row, as every employee can. Owner/admin keep today's behaviour (no self-guard) to avoid locking out single-owner orgs. Q4 asks whether admins should get it too.
+2. **Self-pay guard (segregation of duties)**: a PA **cannot change their own salary structure, revision, entry or line items**, or approve a disbursement batch that pays them, when another payroll-capable person exists. Owner/admin must do those. They *can* see their own row, as every employee can. Owner/admin keep today's behaviour (no self-guard) to avoid locking out single-owner orgs. Decided: admins do not get the guard (§11).
 3. **Plan downgrade** (Business → Growth): the grant stays stored but has no effect, because the payroll feature is off. Upgrading again restores it.
 4. **Base role changes**: promoting a PA to admin makes `payroll_access` redundant. Leave the column alone; demoting back restores PA. Terminating them ends access, since the membership is gone (`getCurrentUser` filters terminated rows).
 5. **Multi-org**: the grant is per `employees` row, so per org. The active-org model already scopes it. An outside CA who works for 3 client orgs gets 3 rows, one grant each.
-6. **Seat count**: the PA is an `employees` row, so it counts toward `max_employees` and appears in the directory. That is fine for an in-house accountant. For an outside CA, see §9 Phase 2 "external member".
-7. **Payroll inclusion**: an in-house PA is paid like anyone else. An outside CA should be `payroll_excluded=true` (reason "External accountant"), which the Phase 2 external flag sets automatically.
+6. **Seat count**: the PA is an ordinary `employees` row, so it counts toward `max_employees` and appears in the directory. This is intended: the first PA is an in-house employee. Outside CA support is in the backlog (§9).
+7. **Payroll inclusion**: a PA is paid like anyone else.
 8. **Notifications**: emails that today go to "org admins" about payroll events also go to PAs. These are the disbursement checker email in `initiateDisbursement`, payout-failure alerts and payslip-delivery failures. Non-payroll admin emails do not.
 
 ## 7. Architecture
@@ -192,8 +193,8 @@ New help article `payroll_admin_access.md` ("How do I give my accountant access 
 | Phase | Scope |
 |---|---|
 | **1 (MVP)** | Migration 127 · shared permission helpers · `getCurrentUser.payrollAccess` · guard swap across payroll, payroll-config, payroll-salary, payslip-settings, payslips, PDF route, bank accounts, penny-drop, `overrideLateFlag` · payroll Settings tab + Payroll Admins card · employee-dialog field · self-pay guard · audit · emails include PAs · lint test · help article |
-| **2** | Disbursement maker/checker for PAs · `pushOvertimeToPayroll` · `payroll_access='view'` (read-only auditor: every write button hidden and server-blocked) · Insights **Payroll tab only** for PAs · **external member** (`employees.member_type = 'external'`): excluded from headcount/seat limit, directory, attendance, leave, reminders and payroll, so an outside CA can log in without being "staff" |
-| **3** | **Salary confidentiality**: `organizations.settings.payroll.restricted = true` lets the owner remove payroll power from regular admins, so only owner + PAs see salaries. This is the "HR shouldn't see the CEO's salary" ask. Needs a separate audit of every place admins read salary (Insights payroll, employee reports, assistant). |
+| **2** | Disbursement maker/checker for PAs · `pushOvertimeToPayroll` · **contractor payouts** (`payContractors`, `listContractorBatches`) → `requirePayrollManager` · `payroll_access='view'` (read-only auditor: every write button hidden and server-blocked) · Insights **Payroll tab only** for PAs |
+| **Backlog (not planned)** | **External member** (`employees.member_type = 'external'`, for outside CA firms: excluded from headcount, directory, attendance, payroll). Not needed: the first Payroll Admin is an in-house employee. · **Salary confidentiality** (`organizations.settings.payroll.restricted`, which lets the owner remove payroll power from regular admins). No customer is asking for it. |
 
 ## 10. Divergences from current docs/code to fix alongside
 - `CLAUDE.md` "Server action guards" table and RBAC section list payroll as admin-only. Update both when Phase 1 ships.
@@ -201,9 +202,9 @@ New help article `payroll_admin_access.md` ("How do I give my accountant access 
 - Disbursement "notify checker admins" (`disbursement.ts:344`) selects org admins by role. It must use the new "payroll managers" list.
 - RLS policies on payroll tables check `org_role IN ('org:owner','org:admin')` (Clerk-JWT pattern, advisory). If JWT→RLS is ever wired, they need a `payroll_access` clause. Note it, no change now.
 
-## 11. Open questions
-1. **Name:** "Payroll Admin" (recommended) or "Accountant"?
-2. **Outside CA firms:** is the Phase 2 external-member flag enough, or is it needed in Phase 1 (i.e. is your first customer's accountant external)?
-3. **Contractor payouts** (`payContractors`): should PAs run these too? Recommended **yes in Phase 2**, since it's the same RazorpayX money path.
-4. **Self-pay guard for admins too?** Recommended no for v1, because single-owner orgs would lock themselves out.
-5. **Salary confidentiality (Phase 3):** is any customer asking for it now? It changes the priority.
+## 11. Decisions (2026-12-07)
+1. **Name:** "Payroll Admin".
+2. **Who:** the first Payroll Admin is an **in-house employee**, not an outside CA firm. External-member support moves to the backlog.
+3. **Contractor payouts:** yes, Payroll Admins can run them (Phase 2, alongside RazorpayX disbursement).
+4. **Self-pay guard for admins:** no. It applies to Payroll Admins only; owner/admin keep today's behaviour.
+5. **Salary confidentiality:** not wanted now. Moved to the backlog.

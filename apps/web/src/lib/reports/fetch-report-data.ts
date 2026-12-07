@@ -40,7 +40,13 @@ async function fetchAll<T>(
 export async function fetchAttendanceReportData(
   orgId: string,
   orgName: string,
-  params: { from: string; to: string; departmentId?: string | null },
+  params: {
+    from: string;
+    to: string;
+    departmentId?: string | null;
+    /** Limit to these employees (still org-scoped). Omit for everyone. */
+    employeeIds?: string[] | null;
+  },
 ): Promise<AttendanceReportData> {
   const invalid = validateRange(params.from, params.to);
   if (invalid) throw new Error(invalid);
@@ -58,6 +64,7 @@ export async function fetchAttendanceReportData(
     .neq("status", "terminated")
     .order("first_name");
   if (departmentId) empQuery = empQuery.eq("department_id", departmentId);
+  if (params.employeeIds) empQuery = empQuery.in("id", params.employeeIds);
   const { data: empRows, error: empErr } = await empQuery;
   if (empErr) throw new Error(empErr.message);
   const employees = (empRows ?? []).map((e) => {

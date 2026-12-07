@@ -2,8 +2,8 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
-import { Download, FileText, Loader2 } from "lucide-react";
-import { getAttendanceReportData, listReportDepartments } from "@/actions/attendance-reports";
+import { Download, FileText, Loader2, UserRound } from "lucide-react";
+import { getAttendanceReportData, listReportDepartments, listReportEmployees } from "@/actions/attendance-reports";
 import { csvRows, formatHours, type AttendanceReportData } from "@/lib/reports/attendance-report";
 
 const MAX_RANGE_MSG = "Range too large — maximum 92 days";
@@ -39,10 +39,15 @@ export function AttendanceReportsTab() {
   const [departments, setDepartments] = useState<{ id: string; name: string }[]>([]);
   const [loading, setLoading] = useState(false);
   const [report, setReport] = useState<AttendanceReportData | null>(null);
+  const [employees, setEmployees] = useState<{ id: string; name: string; employeeCode: string | null }[]>([]);
+  const [employeeId, setEmployeeId] = useState<string>("all");
 
   useEffect(() => {
     listReportDepartments().then((r) => {
       if (r.success) setDepartments(r.data);
+    });
+    listReportEmployees().then((r) => {
+      if (r.success) setEmployees(r.data);
     });
   }, []);
 
@@ -92,6 +97,9 @@ export function AttendanceReportsTab() {
 
   const pdfHref = `/api/reports/attendance/pdf?from=${range.from}&to=${range.to}${departmentId ? `&departmentId=${departmentId}` : ""}`;
   const previewMatchesRange = report && report.from === range.from && report.to === range.to;
+  const employeeQuery = `employeeId=${encodeURIComponent(employeeId)}&from=${range.from}&to=${range.to}`;
+  const employeePdfHref = `/api/reports/employee/pdf?${employeeQuery}`;
+  const employeeCsvHref = `/api/reports/employee/csv?${employeeQuery}`;
 
   return (
     <div className="space-y-4">
@@ -120,6 +128,60 @@ export function AttendanceReportsTab() {
               className="rounded-md border px-2 py-1.5" />
           </div>
         )}
+      </div>
+      {rangeError && <p className="text-sm text-destructive">{rangeError}</p>}
+
+      <div className="rounded-lg border bg-card p-4">
+        <div className="flex items-start gap-3">
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary/10">
+            <UserRound className="h-4 w-4 text-primary" />
+          </div>
+          <div className="min-w-0 flex-1">
+            <p className="font-medium">Employee report</p>
+            <p className="text-sm text-muted-foreground">
+              One person&apos;s full record for the period above: attendance and absences, leave taken and balances,
+              work from home, late arrivals and any warnings or deductions. Choose &ldquo;All employees&rdquo; to get
+              everyone, one person per page.
+            </p>
+            <div className="mt-3 flex flex-wrap items-center gap-2">
+              <select
+                value={employeeId}
+                onChange={(e) => setEmployeeId(e.target.value)}
+                aria-label="Employee"
+                className="min-w-[14rem] rounded-md border px-2 py-1.5 text-sm"
+              >
+                <option value="all">All employees</option>
+                {employees.map((e) => (
+                  <option key={e.id} value={e.id}>
+                    {e.name}{e.employeeCode ? ` (${e.employeeCode})` : ""}
+                  </option>
+                ))}
+              </select>
+              {rangeError ? (
+                <span className="text-xs text-muted-foreground">Fix the period to download.</span>
+              ) : (
+                <>
+                  <a
+                    href={employeePdfHref}
+                    className="inline-flex items-center gap-2 rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground"
+                  >
+                    <Download className="h-4 w-4" /> Download PDF
+                  </a>
+                  <a href={employeeCsvHref} className="inline-flex items-center gap-2 rounded-md border px-4 py-2 text-sm font-medium">
+                    <Download className="h-4 w-4" /> Download CSV
+                  </a>
+                </>
+              )}
+            </div>
+            <p className="mt-2 text-xs text-muted-foreground">
+              Period: {range.from} to {range.to}. Leave balances are for calendar year {range.to.slice(0, 4)}. No salary details are included.
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <p className="pt-2 text-sm font-medium">Attendance register (everyone, day by day)</p>
+      <div className="flex flex-wrap items-end gap-3">
         <select value={departmentId}
           onChange={(e) => { setDepartmentId(e.target.value); setReport(null); }}
           className="rounded-md border px-2 py-1.5 text-sm">
@@ -132,7 +194,6 @@ export function AttendanceReportsTab() {
           Generate preview
         </button>
       </div>
-      {rangeError && <p className="text-sm text-destructive">{rangeError}</p>}
 
       {report && (
         <>

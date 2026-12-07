@@ -111,13 +111,13 @@ Add / edit / terminate employees · change roles · approve leave, WFH or regula
 ## 6. Rules and edge cases
 
 1. **Grant / revoke**: owner or admin only. A PA can never grant it, including to themselves. Writes `payroll_audit_log` (`action='payroll_access_granted' | 'revoked'`, actor, target).
-2. **Self-pay guard (segregation of duties)**: a PA **cannot change their own salary structure, revision, entry or line items**, or approve a disbursement batch that pays them, when another payroll-capable person exists. Owner/admin must do those. They *can* see their own row, as every employee can. Owner/admin keep today's behaviour (no self-guard) to avoid locking out single-owner orgs. Decided: admins do not get the guard (§11).
+2. **Self-pay guard (segregation of duties)**: a PA **cannot change their own salary structure, revision, entry or line items**, or approve a disbursement batch that pays them. Owner/admin must do those (an owner always exists, so there is always someone who can). They *can* see their own row, as every employee can. Owner/admin keep today's behaviour (no self-guard) to avoid locking out single-owner orgs. Decided: admins do not get the guard (§11).
 3. **Plan downgrade** (Business → Growth): the grant stays stored but has no effect, because the payroll feature is off. Upgrading again restores it.
 4. **Base role changes**: promoting a PA to admin makes `payroll_access` redundant. Leave the column alone; demoting back restores PA. Terminating them ends access, since the membership is gone (`getCurrentUser` filters terminated rows).
 5. **Multi-org**: the grant is per `employees` row, so per org. The active-org model already scopes it. An outside CA who works for 3 client orgs gets 3 rows, one grant each.
 6. **Seat count**: the PA is an ordinary `employees` row, so it counts toward `max_employees` and appears in the directory. This is intended: the first PA is an in-house employee. Outside CA support is in the backlog (§9).
 7. **Payroll inclusion**: a PA is paid like anyone else.
-8. **Notifications**: emails that today go to "org admins" about payroll events also go to PAs. These are the disbursement checker email in `initiateDisbursement`, payout-failure alerts and payslip-delivery failures. Non-payroll admin emails do not.
+8. **Notifications** (Phase 2, since every such email is about RazorpayX payouts): emails that today go to "org admins" about payroll events also go to PAs. These are the disbursement checker email in `initiateDisbursement`, payout-failure alerts and payslip-delivery failures. Non-payroll admin emails do not.
 
 ## 7. Architecture
 

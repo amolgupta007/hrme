@@ -172,6 +172,19 @@ describe("listPayrollAdmins", () => {
     ] });
   });
 
+  it("lists only manage grants on manager/employee rows (not 'view', not admins promoted from PA)", async () => {
+    db.employees.find((e: any) => e.id === T1).payroll_access = "manage";
+    db.employees.push(
+      { id: "e-view", org_id: ORG, first_name: "Vi", last_name: "Ew", email: null, role: "employee", status: "active", payroll_access: "view" },
+      { id: "e-mgr", org_id: ORG, first_name: "Ma", last_name: "Nager", email: null, role: "manager", status: "active", payroll_access: "manage" },
+      { id: "e-promoted", org_id: ORG, first_name: "Pro", last_name: "Moted", email: null, role: "admin", status: "active", payroll_access: "manage" },
+      { id: "e-owner", org_id: ORG, first_name: "Ow", last_name: "Ner", email: null, role: "owner", status: "active", payroll_access: "manage" },
+    );
+    const res = await listPayrollAdmins();
+    expect(res.success).toBe(true);
+    expect((res as any).data.map((r: any) => r.employeeId).sort()).toEqual(["e-mgr", T1].sort());
+  });
+
   it("refuses non-admins", async () => {
     currentUser = { orgId: ORG, employeeId: T1, role: "manager", plan: "business", clerkUserId: "c" };
     expect(await listPayrollAdmins()).toEqual({ success: false, error: "Unauthorized" });

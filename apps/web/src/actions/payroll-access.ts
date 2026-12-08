@@ -46,7 +46,10 @@ export async function listPayrollAdmins(): Promise<ActionResult<PayrollAdminRow[
     .from("employees")
     .select("id, first_name, last_name, email, role, payroll_access, payroll_access_granted_by, payroll_access_granted_at")
     .eq("org_id", g.user.orgId)
-    .not("payroll_access", "is", null)
+    // Only active Payroll Admins: a 'view' grant isn't one (Phase 2), and an
+    // owner/admin promoted from PA keeps a now-redundant grant (spec §6.4).
+    .eq("payroll_access", "manage")
+    .in("role", ["manager", "employee"])
     .neq("status", "terminated");
   if (error) return { success: false, error: error.message };
   const rows = (data ?? []) as any[];

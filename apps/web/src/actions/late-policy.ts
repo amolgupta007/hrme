@@ -3,7 +3,7 @@
 import { z } from "zod";
 import { revalidatePath } from "next/cache";
 import { getCurrentUser, isAdmin } from "@/lib/current-user";
-import { requirePayrollManager } from "@/lib/auth/require-payroll";
+import { requirePayrollManager, requirePayrollViewer, selfPayBlocked } from "@/lib/auth/require-payroll";
 import { createAdminSupabase } from "@/lib/supabase/server";
 import { validateBands, type PenaltyBand } from "@/lib/attendance/late-penalty-bands";
 import type { ActionResult } from "@/types";
@@ -193,9 +193,10 @@ export async function upsertLatePolicy(input: z.input<typeof PolicySchema>): Pro
 export async function getLateFlagsForMonth(month: string): Promise<
   ActionResult<Array<{ employee_id: string; late_days_count: number; status: "flagged" | "overridden" }>>
 > {
-  const user = await getCurrentUser();
-  if (!user) return { success: false, error: "Not authenticated" };
-  if (!isAdmin(user.role)) return { success: false, error: "Unauthorized" };
+  // Read by the payroll badge, so anyone who can see payroll may read it.
+  const guard = await requirePayrollViewer();
+  if (!guard.ok) return { success: false, error: guard.error };
+  const user = guard.user;
   const sb = createAdminSupabase();
   const { data, error } = await sb
     .from("late_policy_flags")
@@ -214,6 +215,9 @@ export async function overrideLateFlag(input: {
   const guard = await requirePayrollManager();
   if (!guard.ok) return { success: false, error: guard.error };
   const user = guard.user;
+  // Waiving a late flag lifts a deduction / bonus block: that is a change to pay.
+  const selfPay = selfPayBlocked(user, input.employeeId);
+  if (selfPay) return { success: false, error: selfPay };
   if (!input.reason.trim()) return { success: false, error: "A reason is required" };
   if (!/^\d{4}-\d{2}$/.test(input.month)) return { success: false, error: "Invalid month" };
   const sb = createAdminSupabase();

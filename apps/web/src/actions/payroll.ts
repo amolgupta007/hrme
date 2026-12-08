@@ -10,6 +10,7 @@ import { computeCTCBreakdown, DEFAULT_RATIO_CONFIG, type RatioConfig } from "@/l
 import type { LineItem, LineItemCategory } from "@/lib/payroll/line-items";
 import { calculateRunEntries, runSnapshot, runTotals, type CalculateResult, type RunRow } from "@/lib/payroll/engine-run";
 import { writePayrollAudit } from "@/lib/payroll/engine-config";
+import { hasRazorpayXConnected, RAZORPAYX_MARK_PAID_ERROR } from "@/lib/payroll/razorpayx-status";
 import { sendRunPayslips } from "@/lib/payroll/payslip-email";
 import { notifyPayslipPaid } from "@/lib/mobile/notify";
 import { loadEngineCompensation, type EngineCompensation } from "@/lib/payroll/my-compensation";
@@ -761,6 +762,13 @@ export async function markPayrollPaid(runId: string): Promise<ActionResult<void>
   if (!guard.ok) return { success: false, error: guard.error };
   const user = guard.user;
 
+  // RazorpayX orgs pay through payouts, which stay owner/admin (Phase 2 opens
+  // them to Payroll Admins). A Payroll Admin must not mark such a run paid by hand.
+  const ownerOrAdmin = user.role === "owner" || user.role === "admin";
+  if (!ownerOrAdmin && (await hasRazorpayXConnected(user.orgId))) {
+    return { success: false, error: RAZORPAYX_MARK_PAID_ERROR };
+  }
+
   const supabase = createAdminSupabase();
 
   const { data: paidRows, error } = await supabase
@@ -1167,10 +1175,9 @@ export async function removePayrollLineItem(itemId: string): Promise<ActionResul
     .select("payroll_run_id, employee_id")
     .eq("id", (item as any).payroll_entry_id)
     .single();
-  if (entry) {
-    const selfPay = selfPayBlocked(user, (entry as any).employee_id);
-    if (selfPay) return { success: false, error: selfPay };
-  }
+  if (!entry) return { success: false, error: "Entry not found" };
+  const selfPay = selfPayBlocked(user, (entry as any).employee_id);
+  if (selfPay) return { success: false, error: selfPay };
   const { data: run } = await sb
     .from("payroll_runs")
     .select("status")

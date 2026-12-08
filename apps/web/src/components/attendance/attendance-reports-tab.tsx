@@ -140,8 +140,8 @@ export function AttendanceReportsTab() {
             <p className="font-medium">Employee report</p>
             <p className="text-sm text-muted-foreground">
               One person&apos;s full record for the period above: attendance and absences, leave taken and balances,
-              work from home, late arrivals and any warnings or deductions. Choose &ldquo;All employees&rdquo; to get
-              everyone, one person per page.
+              work from home, late arrivals and any warnings or deductions. Choose &ldquo;All employees&rdquo; to get a
+              ZIP with a separate PDF for each person, named with their name, ID and the period.
             </p>
             <div className="mt-3 flex flex-wrap items-center gap-2">
               <select
@@ -165,7 +165,7 @@ export function AttendanceReportsTab() {
                     href={employeePdfHref}
                     className="inline-flex items-center gap-2 rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground"
                   >
-                    <Download className="h-4 w-4" /> Download PDF
+                    <Download className="h-4 w-4" /> {employeeId === "all" ? "Download PDFs (ZIP)" : "Download PDF"}
                   </a>
                   <a href={employeeCsvHref} className="inline-flex items-center gap-2 rounded-md border px-4 py-2 text-sm font-medium">
                     <Download className="h-4 w-4" /> Download CSV

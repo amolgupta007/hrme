@@ -200,7 +200,7 @@ export async function loadRules(sb: SupabaseClient, orgId: string): Promise<Stat
 
 export type AuditEntity =
   | "settings" | "component" | "rule" | "salary_revision" | "salary_component_value"
-  | "run" | "entry" | "line_item" | "employee_payroll_exclusion";
+  | "run" | "entry" | "line_item" | "employee_payroll_exclusion" | "payroll_access";
 
 export interface AuditEntry {
   entity: AuditEntity;

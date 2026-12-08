@@ -140,6 +140,7 @@ All from `JambaHR <noreply@jambahr.com>`, reply-to support@. Delivery status per
 ## 4c. Employee reports (2026-12-07)
 
 - Admins asked for individual reports of each employee (leave, absences, everything). Built: Attendance → Reports → **Employee report** (PDF/CSV, one person or all). See CLAUDE.md "Employee reports".
+- 2026-12-08: "All employees" now downloads a **ZIP with one PDF per person** (named name - employee code - period), at the client's request; it used to be one combined PDF.
 - Medialoop has **no departments**, so the older attendance register can't be narrowed — the employee report is the way to get one person.
 - Sample checked against Vedika's real Nov 2026 data: 14 days present, 2 absent (16 Nov; 17 Nov approved WFH with no clock-in), 9 counted lates / 111 min, CL 7 → 4 used (1 leave + 3 late deductions).
 

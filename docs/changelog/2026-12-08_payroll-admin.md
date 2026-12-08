@@ -4,7 +4,7 @@ Owners/admins can grant an accountant or payroll person full payroll access with
 
 | PR | Commits | Migration | Verified |
 |---|---|---|---|
-| not yet opened | `97c5c52`..`8ee88e5` + docs commit | 127, 128 (both applied to live HRme 2026-12-08) | unit/integration tests, lint, build; manual run-through pending on the Vercel preview |
+| #75 | `97c5c52`..`40c4951` | 127, 128 (both applied to live HRme 2026-12-08) | unit/integration tests, lint, build; manual run-through pending on the Vercel preview |
 
 ## What shipped
 - `employees.payroll_access` (`manage`/`view`, nullable); pure rules, `requirePayrollManager` guard in `src/lib/auth/require-payroll.ts`.

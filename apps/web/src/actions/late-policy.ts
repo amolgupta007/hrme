@@ -3,6 +3,7 @@
 import { z } from "zod";
 import { revalidatePath } from "next/cache";
 import { getCurrentUser, isAdmin } from "@/lib/current-user";
+import { requirePayrollManager } from "@/lib/auth/require-payroll";
 import { createAdminSupabase } from "@/lib/supabase/server";
 import { validateBands, type PenaltyBand } from "@/lib/attendance/late-penalty-bands";
 import type { ActionResult } from "@/types";
@@ -210,9 +211,9 @@ export async function overrideLateFlag(input: {
   month: string;
   reason: string;
 }): Promise<ActionResult<void>> {
-  const user = await getCurrentUser();
-  if (!user) return { success: false, error: "Not authenticated" };
-  if (!isAdmin(user.role)) return { success: false, error: "Only admins can override" };
+  const guard = await requirePayrollManager();
+  if (!guard.ok) return { success: false, error: guard.error };
+  const user = guard.user;
   if (!input.reason.trim()) return { success: false, error: "A reason is required" };
   if (!/^\d{4}-\d{2}$/.test(input.month)) return { success: false, error: "Invalid month" };
   const sb = createAdminSupabase();

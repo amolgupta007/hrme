@@ -9,8 +9,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { createAdminSupabase } from "@/lib/supabase/server";
-import { getCurrentUser, isAdmin } from "@/lib/current-user";
-import { hasFeature } from "@/config/plans";
+import { requirePayrollManager, requirePayrollViewer, selfPayBlocked } from "@/lib/auth/require-payroll";
 import { writePayrollAudit } from "@/lib/payroll/engine-config";
 import { loadOrgLogo, type PayslipSettings } from "@/lib/payroll/payslip-data";
 import type { ActionResult } from "@/types";
@@ -22,16 +21,6 @@ import {
 
 const BUCKET = "documents";
 const MAX_LOGO_BYTES = 1024 * 1024;
-
-async function requirePayrollAdmin() {
-  const user = await getCurrentUser();
-  if (!user) return { error: "Not authenticated" } as const;
-  if (!isAdmin(user.role)) return { error: "Only admins can change pay slip details" } as const;
-  if (!hasFeature(user.plan ?? "starter", "payroll", user.customFeatures ?? null)) {
-    return { error: "Payroll is available on the Business plan" } as const;
-  }
-  return { user } as const;
-}
 
 export interface PayslipDetails {
   legalName: string;
@@ -55,8 +44,8 @@ export interface PayslipDetails {
 }
 
 export async function getPayslipDetails(): Promise<ActionResult<PayslipDetails>> {
-  const auth = await requirePayrollAdmin();
-  if ("error" in auth) return { success: false, error: auth.error! };
+  const auth = await requirePayrollViewer();
+  if (!auth.ok) return { success: false, error: auth.error };
   const sb = createAdminSupabase();
   const { data, error } = await sb
     .from("organizations")
@@ -118,8 +107,8 @@ const DetailsSchema = z.object({
 });
 
 export async function savePayslipDetails(input: z.input<typeof DetailsSchema>): Promise<ActionResult<void>> {
-  const auth = await requirePayrollAdmin();
-  if ("error" in auth) return { success: false, error: auth.error! };
+  const auth = await requirePayrollManager();
+  if (!auth.ok) return { success: false, error: auth.error };
   const parsed = DetailsSchema.safeParse(input);
   if (!parsed.success) return { success: false, error: parsed.error.errors[0].message };
   const d = parsed.data;
@@ -167,13 +156,14 @@ export async function savePayslipDetails(input: z.input<typeof DetailsSchema>): 
   }]);
   if (auditErr) return { success: false, error: `Saved, but the change could not be logged: ${auditErr}` };
   revalidatePath("/dashboard/settings");
+  revalidatePath("/dashboard/payroll");
   return { success: true, data: undefined };
 }
 
 /** Upload (or replace) the org logo used on pay slips. PNG or JPG, up to 1 MB. */
 export async function uploadPayslipLogo(form: FormData): Promise<ActionResult<void>> {
-  const auth = await requirePayrollAdmin();
-  if ("error" in auth) return { success: false, error: auth.error! };
+  const auth = await requirePayrollManager();
+  if (!auth.ok) return { success: false, error: auth.error };
   const file = form.get("logo");
   if (!(file instanceof File) || file.size === 0) return { success: false, error: "Choose an image" };
   if (file.size > MAX_LOGO_BYTES) return { success: false, error: "The logo must be 1 MB or smaller" };
@@ -195,5 +185,6 @@ export async function uploadPayslipLogo(form: FormData): Promise<ActionResult<vo
   }]);
   if (auditErr) return { success: false, error: `Saved, but the change could not be logged: ${auditErr}` };
   revalidatePath("/dashboard/settings");
+  revalidatePath("/dashboard/payroll");
   return { success: true, data: undefined };
 }

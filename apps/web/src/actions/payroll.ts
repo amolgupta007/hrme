@@ -5,6 +5,7 @@ import { z } from "zod";
 import { waitUntil } from "@vercel/functions";
 import { createAdminSupabase } from "@/lib/supabase/server";
 import { getCurrentUser, isAdmin } from "@/lib/current-user";
+import { requirePayrollManager, requirePayrollViewer } from "@/lib/auth/require-payroll";
 import { computeCTCBreakdown, DEFAULT_RATIO_CONFIG, type RatioConfig } from "@/lib/ctc";
 import type { LineItem, LineItemCategory } from "@/lib/payroll/line-items";
 import { calculateRunEntries, runSnapshot, runTotals, type CalculateResult, type RunRow } from "@/lib/payroll/engine-run";
@@ -173,10 +174,9 @@ export async function getSalaryStructureConfig(): Promise<ActionResult<{
   active: RatioConfig;
   history: SalaryStructureConfig[];
 }>> {
-  const user = await getCurrentUser();
-  if (!user) return { success: false, error: "Not authenticated" };
-  if (!isAdmin(user.role)) return { success: false, error: "Only admins can view salary structure config" };
-
+  const guard = await requirePayrollViewer();
+  if (!guard.ok) return { success: false, error: guard.error };
+  const user = guard.user;
   const sb = createAdminSupabase();
   const { data, error } = await sb
     .from("salary_structure_config")
@@ -203,9 +203,9 @@ export async function getSalaryStructureConfig(): Promise<ActionResult<{
 export async function upsertSalaryStructureConfig(
   input: z.infer<typeof RatioConfigSchema>
 ): Promise<ActionResult<void>> {
-  const user = await getCurrentUser();
-  if (!user) return { success: false, error: "Not authenticated" };
-  if (!isAdmin(user.role)) return { success: false, error: "Only admins can configure salary structure ratios" };
+  const guard = await requirePayrollManager();
+  if (!guard.ok) return { success: false, error: guard.error };
+  const user = guard.user;
 
   const parsed = RatioConfigSchema.safeParse(input);
   if (!parsed.success) return { success: false, error: parsed.error.errors[0].message };
@@ -228,16 +228,16 @@ export async function upsertSalaryStructureConfig(
 
   if (error) return { success: false, error: error.message };
   revalidatePath("/dashboard/settings");
+  revalidatePath("/dashboard/payroll");
   return { success: true, data: undefined };
 }
 
 export async function previewConfigImpact(
   proposed: RatioConfig
 ): Promise<ActionResult<ConfigImpactRow[]>> {
-  const user = await getCurrentUser();
-  if (!user) return { success: false, error: "Not authenticated" };
-  if (!isAdmin(user.role)) return { success: false, error: "Only admins can preview config impact" };
-
+  const guard = await requirePayrollManager();
+  if (!guard.ok) return { success: false, error: guard.error };
+  const user = guard.user;
   const sb = createAdminSupabase();
   const [{ data: structures }, { data: employees }] = await Promise.all([
     sb.from("salary_structures")

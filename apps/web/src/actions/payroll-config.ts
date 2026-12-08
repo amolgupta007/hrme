@@ -11,8 +11,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { createAdminSupabase } from "@/lib/supabase/server";
-import { getCurrentUser, isAdmin } from "@/lib/current-user";
-import { hasFeature } from "@/config/plans";
+import { requirePayrollManager, requirePayrollViewer, selfPayBlocked } from "@/lib/auth/require-payroll";
 import {
   currentPayMonthIST,
   defaultComponents,
@@ -39,16 +38,6 @@ import type { Json } from "@/types/database.types";
 
 const SETTINGS_PATH = "/dashboard/settings";
 
-async function requirePayrollAdmin() {
-  const user = await getCurrentUser();
-  if (!user) return { error: "Not authenticated" } as const;
-  if (!isAdmin(user.role)) return { error: "Only admins can change payroll settings" } as const;
-  if (!hasFeature(user.plan ?? "starter", "payroll", user.customFeatures ?? null)) {
-    return { error: "Payroll is available on the Business plan" } as const;
-  }
-  return { user } as const;
-}
-
 const month = z.string().refine(isPayMonth, "Pick a month (YYYY-MM)");
 const reason = z.string().trim().max(500).optional();
 
@@ -63,8 +52,8 @@ export interface PayrollEngineView {
 }
 
 export async function getPayrollEngineView(forMonth?: string): Promise<ActionResult<PayrollEngineView>> {
-  const auth = await requirePayrollAdmin();
-  if ("error" in auth) return { success: false, error: auth.error! };
+  const auth = await requirePayrollViewer();
+  if (!auth.ok) return { success: false, error: auth.error };
   const m = forMonth && isPayMonth(forMonth) ? forMonth : currentPayMonthIST();
   const sb = createAdminSupabase();
   try {
@@ -163,8 +152,8 @@ function componentRow(orgId: string, monthStr: string, c: ComponentDef, createdB
 }
 
 export async function savePayrollSettings(input: PayrollSettingsInput): Promise<ActionResult<void>> {
-  const auth = await requirePayrollAdmin();
-  if ("error" in auth) return { success: false, error: auth.error! };
+  const auth = await requirePayrollManager();
+  if (!auth.ok) return { success: false, error: auth.error };
   const parsed = SettingsSchema.safeParse(input);
   if (!parsed.success) return { success: false, error: parsed.error.errors[0].message };
   const s = parsed.data;
@@ -233,6 +222,7 @@ export async function savePayrollSettings(input: PayrollSettingsInput): Promise<
   const auditErr = await writePayrollAudit(sb, orgId, employeeId ?? null, audit);
   if (auditErr) return { success: false, error: `Saved, but the change could not be logged: ${auditErr}` };
   revalidatePath(SETTINGS_PATH);
+  revalidatePath("/dashboard/payroll");
   return { success: true, data: undefined };
 }
 
@@ -272,8 +262,8 @@ const comparable = (c: ComponentDef) => ({
 });
 
 export async function savePayrollComponents(input: PayrollComponentsInput): Promise<ActionResult<{ changed: number }>> {
-  const auth = await requirePayrollAdmin();
-  if ("error" in auth) return { success: false, error: auth.error! };
+  const auth = await requirePayrollManager();
+  if (!auth.ok) return { success: false, error: auth.error };
   const parsed = ComponentsSchema.safeParse(input);
   if (!parsed.success) return { success: false, error: parsed.error.errors[0].message };
   const { effectiveFromMonth, components, reason: why } = parsed.data;
@@ -336,6 +326,7 @@ export async function savePayrollComponents(input: PayrollComponentsInput): Prom
   const auditErr = await writePayrollAudit(sb, orgId, employeeId ?? null, audit);
   if (auditErr) return { success: false, error: `Saved, but the change could not be logged: ${auditErr}` };
   revalidatePath(SETTINGS_PATH);
+  revalidatePath("/dashboard/payroll");
   return { success: true, data: { changed: changed.length } };
 }
 
@@ -354,8 +345,8 @@ const RuleSchema = z.object({
 export type OrgRuleInput = z.infer<typeof RuleSchema>;
 
 export async function saveOrgRule(input: OrgRuleInput): Promise<ActionResult<{ id: string }>> {
-  const auth = await requirePayrollAdmin();
-  if ("error" in auth) return { success: false, error: auth.error! };
+  const auth = await requirePayrollManager();
+  if (!auth.ok) return { success: false, error: auth.error };
   const parsed = RuleSchema.safeParse(input);
   if (!parsed.success) return { success: false, error: parsed.error.errors[0].message };
   const r = parsed.data;
@@ -393,12 +384,13 @@ export async function saveOrgRule(input: OrgRuleInput): Promise<ActionResult<{ i
   }]);
   if (auditErr) return { success: false, error: `Saved, but the change could not be logged: ${auditErr}` };
   revalidatePath(SETTINGS_PATH);
+  revalidatePath("/dashboard/payroll");
   return { success: true, data: { id } };
 }
 
 export async function deleteOrgRule(input: { id: string; reason?: string }): Promise<ActionResult<void>> {
-  const auth = await requirePayrollAdmin();
-  if ("error" in auth) return { success: false, error: auth.error! };
+  const auth = await requirePayrollManager();
+  if (!auth.ok) return { success: false, error: auth.error };
   const id = z.string().uuid().safeParse(input.id);
   if (!id.success) return { success: false, error: "Unknown rule" };
   const { orgId, employeeId } = auth.user;
@@ -418,5 +410,6 @@ export async function deleteOrgRule(input: { id: string; reason?: string }): Pro
   }]);
   if (auditErr) return { success: false, error: `Removed, but the change could not be logged: ${auditErr}` };
   revalidatePath(SETTINGS_PATH);
+  revalidatePath("/dashboard/payroll");
   return { success: true, data: undefined };
 }

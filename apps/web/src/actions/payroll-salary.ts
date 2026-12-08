@@ -8,8 +8,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { createAdminSupabase } from "@/lib/supabase/server";
-import { getCurrentUser, isAdmin } from "@/lib/current-user";
-import { hasFeature } from "@/config/plans";
+import { requirePayrollManager, requirePayrollViewer, selfPayBlocked } from "@/lib/auth/require-payroll";
 import { computePayslip, currentPayMonthIST, isPayMonth } from "@jambahr/shared/payroll/engine";
 import { loadPayrollConfig, writePayrollAudit, type PayrollConfig } from "@/lib/payroll/engine-config";
 import {
@@ -25,16 +24,6 @@ import {
 import type { ActionResult } from "@/types";
 
 const PAYROLL_PATH = "/dashboard/payroll";
-
-async function requirePayrollAdmin() {
-  const user = await getCurrentUser();
-  if (!user) return { error: "Not authenticated" } as const;
-  if (!isAdmin(user.role)) return { error: "Only admins can manage salaries" } as const;
-  if (!hasFeature(user.plan ?? "starter", "payroll", user.customFeatures ?? null)) {
-    return { error: "Payroll is available on the Business plan" } as const;
-  }
-  return { user } as const;
-}
 
 export interface SalaryEmployee extends PayrollPerson {
   firstName: string;
@@ -61,8 +50,8 @@ export interface SalaryEditorView {
 
 /** Everything the Salary structures tab needs, as of a pay month (default: this month, IST). */
 export async function getSalaryEditorView(forMonth?: string): Promise<ActionResult<SalaryEditorView>> {
-  const auth = await requirePayrollAdmin();
-  if ("error" in auth) return { success: false, error: auth.error! };
+  const auth = await requirePayrollViewer();
+  if (!auth.ok) return { success: false, error: auth.error };
   const month = forMonth && isPayMonth(forMonth) ? forMonth : currentPayMonthIST();
   const { orgId } = auth.user;
   const sb = createAdminSupabase();
@@ -137,11 +126,13 @@ const comparable = (r: Pick<SalaryRevision, "monthlyGross" | "annualCtc" | "taxR
 });
 
 export async function saveSalaryRevision(input: SalaryRevisionInput): Promise<ActionResult<{ warnings: string[] }>> {
-  const auth = await requirePayrollAdmin();
-  if ("error" in auth) return { success: false, error: auth.error! };
+  const auth = await requirePayrollManager();
+  if (!auth.ok) return { success: false, error: auth.error };
   const parsed = RevisionSchema.safeParse(input);
   if (!parsed.success) return { success: false, error: parsed.error.errors[0].message };
   const r = parsed.data;
+  const selfErr = selfPayBlocked(auth.user, r.employeeId);
+  if (selfErr) return { success: false, error: selfErr };
   const { orgId, employeeId: actorId } = auth.user;
   const sb = createAdminSupabase();
 
@@ -255,8 +246,8 @@ export async function saveSalaryRevision(input: SalaryRevisionInput): Promise<Ac
 // ── Remove a revision (only one no processed month depends on) ──────────────
 
 export async function deleteSalaryRevision(input: { revisionId: string; reason?: string }): Promise<ActionResult<void>> {
-  const auth = await requirePayrollAdmin();
-  if ("error" in auth) return { success: false, error: auth.error! };
+  const auth = await requirePayrollManager();
+  if (!auth.ok) return { success: false, error: auth.error };
   const id = z.string().uuid().safeParse(input.revisionId);
   if (!id.success) return { success: false, error: "Unknown salary revision" };
   const { orgId, employeeId: actorId } = auth.user;
@@ -267,6 +258,8 @@ export async function deleteSalaryRevision(input: { revisionId: string; reason?:
   if (findErr) return { success: false, error: findErr.message };
   if (!rev) return { success: false, error: "Salary revision not found" };
   const row = rev as { id: string; employee_id: string; effective_from_month: string; monthly_gross: number | null; annual_ctc: number | null };
+  const selfErr = selfPayBlocked(auth.user, row.employee_id);
+  if (selfErr) return { success: false, error: selfErr };
 
   const { data: locked, error: runErr } = await sb.from("payroll_runs").select("month")
     .eq("org_id", orgId).gte("month", row.effective_from_month).neq("status", "draft").limit(1);
@@ -306,8 +299,8 @@ export async function deleteSalaryRevision(input: { revisionId: string; reason?:
 // ── Not on this company's payroll (D9) ──────────────────────────────────────
 
 export async function setPayrollExclusion(input: { employeeId: string; excluded: boolean; reason?: string }): Promise<ActionResult<void>> {
-  const auth = await requirePayrollAdmin();
-  if ("error" in auth) return { success: false, error: auth.error! };
+  const auth = await requirePayrollManager();
+  if (!auth.ok) return { success: false, error: auth.error };
   const parsed = z.object({
     employeeId: z.string().uuid(), excluded: z.boolean(), reason: z.string().trim().max(300).optional(),
   }).safeParse(input);
@@ -348,8 +341,8 @@ const IdsSchema = z.object({
 });
 
 export async function savePayslipIds(input: z.input<typeof IdsSchema>): Promise<ActionResult<void>> {
-  const auth = await requirePayrollAdmin();
-  if ("error" in auth) return { success: false, error: auth.error! };
+  const auth = await requirePayrollManager();
+  if (!auth.ok) return { success: false, error: auth.error };
   const parsed = IdsSchema.safeParse(input);
   if (!parsed.success) return { success: false, error: parsed.error.errors[0].message };
   const d = parsed.data;

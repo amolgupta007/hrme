@@ -12,8 +12,8 @@ A Payroll Admin is for your accountant or payroll person. They get full access t
 1. Open **Payroll** from the left sidebar.
 2. Click the **Settings** tab.
 3. Find the **Payroll Admins** card and click **Add payroll admin**.
-4. Pick the employee and confirm. They can open Payroll straight away.
-5. To remove access, use **Revoke** on the same card.
+4. Click **Add** next to the employee. The list shows only current managers and employees; owners and admins already have full payroll access, so they don't appear. The person can open Payroll straight away.
+5. To remove access, use **Remove** on the same card.
 
 You can also set it from **Employees**: edit the employee and change the **Payroll access** field.
 

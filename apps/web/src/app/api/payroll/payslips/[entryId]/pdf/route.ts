@@ -1,5 +1,7 @@
 import { NextResponse } from "next/server";
-import { getCurrentUser, isAdmin } from "@/lib/current-user";
+import { getCurrentUser } from "@/lib/current-user";
+import { payrollAccessOf } from "@/lib/auth/require-payroll";
+import { canViewPayroll } from "@jambahr/shared/auth/payroll-access";
 import { createAdminSupabase } from "@/lib/supabase/server";
 import { canViewPayslip, loadPayslip } from "@/lib/payroll/payslip-data";
 import { renderPayslipDocumentPdf } from "@/lib/payroll/payslip-pdf";
@@ -19,7 +21,7 @@ export async function GET(_req: Request, ctx: { params: { entryId: string } }) {
   const sb = createAdminSupabase();
   try {
     const slip = await loadPayslip(sb as any, user.orgId, ctx.params.entryId, { employeeId: user.employeeId });
-    if (!slip || !canViewPayslip({ isAdmin: isAdmin(user.role), employeeId: user.employeeId }, slip)) {
+    if (!slip || !canViewPayslip({ canViewAll: canViewPayroll(payrollAccessOf(user)), employeeId: user.employeeId }, slip)) {
       return NextResponse.json({ error: "not_found" }, { status: 404 });
     }
     const pdf = await renderPayslipDocumentPdf(slip.doc, slip.logo);

@@ -4,7 +4,8 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { waitUntil } from "@vercel/functions";
 import { createAdminSupabase } from "@/lib/supabase/server";
-import { getCurrentUser, isAdmin } from "@/lib/current-user";
+import { getCurrentUser } from "@/lib/current-user";
+import { requirePayrollManager, requirePayrollViewer } from "@/lib/auth/require-payroll";
 import { encrypt, decrypt, hashSha256, isEncryptionConfigured } from "@/lib/crypto/aes-gcm";
 import {
   createRazorpayXClient,
@@ -151,9 +152,9 @@ export async function upsertMyBankAccount(input: z.infer<typeof BankAccountInput
 // ---- Admin-facing: any employee ----
 
 export async function getEmployeeBankAccount(employeeId: string): Promise<ActionResult<MaskedBankAccount | null>> {
-  const user = await getCurrentUser();
-  if (!user) return { success: false, error: "Not authenticated" };
-  if (!isAdmin(user.role)) return { success: false, error: "Only admins can view other employees' bank accounts" };
+  const auth = await requirePayrollViewer();
+  if (!auth.ok) return { success: false, error: auth.error };
+  const user = auth.user;
   const sb = createAdminSupabase();
   const { data, error } = await sb
     .from("employee_bank_accounts")
@@ -167,9 +168,9 @@ export async function getEmployeeBankAccount(employeeId: string): Promise<Action
 }
 
 export async function upsertEmployeeBankAccount(employeeId: string, input: z.infer<typeof BankAccountInputSchema>): Promise<ActionResult<MaskedBankAccount>> {
-  const user = await getCurrentUser();
-  if (!user) return { success: false, error: "Not authenticated" };
-  if (!isAdmin(user.role)) return { success: false, error: "Only admins can edit other employees' bank accounts" };
+  const auth = await requirePayrollManager();
+  if (!auth.ok) return { success: false, error: auth.error };
+  const user = auth.user;
 
   const parsed = BankAccountInputSchema.safeParse(input);
   if (!parsed.success) return { success: false, error: parsed.error.issues[0]?.message ?? "Invalid input" };
@@ -216,9 +217,9 @@ export async function upsertEmployeeBankAccount(employeeId: string, input: z.inf
 // ---- Admin list ----
 
 export async function listAllBankAccounts(): Promise<ActionResult<MaskedBankAccount[]>> {
-  const user = await getCurrentUser();
-  if (!user) return { success: false, error: "Not authenticated" };
-  if (!isAdmin(user.role)) return { success: false, error: "Only admins can list bank accounts" };
+  const auth = await requirePayrollViewer();
+  if (!auth.ok) return { success: false, error: auth.error };
+  const user = auth.user;
   const sb = createAdminSupabase();
   const { data, error } = await sb
     .from("employee_bank_accounts")
@@ -360,9 +361,9 @@ export async function syncBeneficiary(employeeId: string): Promise<ActionResult<
 
 /** Admin re-sync of a single employee's beneficiary. */
 export async function resyncBeneficiary(employeeId: string): Promise<ActionResult<void>> {
-  const user = await getCurrentUser();
-  if (!user) return { success: false, error: "Not authenticated" };
-  if (!isAdmin(user.role)) return { success: false, error: "Only admins can re-sync beneficiaries" };
+  const auth = await requirePayrollManager();
+  if (!auth.ok) return { success: false, error: auth.error };
+  const user = auth.user;
 
   // Cross-tenant guard: verify the employee belongs to caller's org.
   const sb = createAdminSupabase();
@@ -379,9 +380,9 @@ export async function resyncBeneficiary(employeeId: string): Promise<ActionResul
 
 /** Bulk re-sync for all employees in the caller's org. */
 export async function bulkSyncAllBeneficiaries(): Promise<ActionResult<{ synced: number; failed: number }>> {
-  const user = await getCurrentUser();
-  if (!user) return { success: false, error: "Not authenticated" };
-  if (!isAdmin(user.role)) return { success: false, error: "Only admins can bulk re-sync" };
+  const auth = await requirePayrollManager();
+  if (!auth.ok) return { success: false, error: auth.error };
+  const user = auth.user;
 
   const sb = createAdminSupabase();
   const { data: bankAccounts } = await sb

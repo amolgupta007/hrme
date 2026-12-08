@@ -2,6 +2,7 @@ import { getCurrentUser } from "@/lib/current-user";
 import { UpgradeGate } from "@/components/layout/upgrade-gate";
 import { hasFeature } from "@/config/plans";
 import { isAdmin } from "@/lib/current-user";
+import { canManagePayroll, isPayrollAdminOnly } from "@jambahr/shared/auth/payroll-access";
 import { listEmployees } from "@/actions/employees";
 import {
   getSalaryStructures,
@@ -14,6 +15,7 @@ import {
 import { PayrollClient } from "@/components/payroll/payroll-client";
 import { createAdminSupabase } from "@/lib/supabase/server";
 import { getRazorpayXCredentials } from "@/actions/razorpayx-credentials";
+import { hasRazorpayXConnected } from "@/lib/payroll/razorpayx-status";
 import { getLateFlagsForMonth } from "@/actions/late-policy";
 import { loadPayrollConfig } from "@/lib/payroll/engine-config";
 import { currentPayMonthIST } from "@jambahr/shared/payroll/engine";
@@ -26,18 +28,23 @@ export default async function PayrollPage() {
     return <UpgradeGate feature="Payroll & Compensation" requiredPlan="business" currentPlan={plan} />;
   }
 
-  const adminUser = userCtx ? isAdmin(userCtx.role) : false;
+  const adminUser = userCtx ? canManagePayroll(userCtx.payrollAccess) : false;
+  const ownerAdmin = userCtx ? isAdmin(userCtx.role) : false;
 
-  const [empResult, salaryResult, runsResult, mySlipsResult, myCompResult, configResult, credsResult] = await Promise.all([
+  const paOnly = userCtx ? isPayrollAdminOnly({ role: userCtx.role, access: userCtx.payrollAccess }) : false;
+
+  const [empResult, salaryResult, runsResult, mySlipsResult, myCompResult, configResult, credsResult, rxConnected] = await Promise.all([
     listEmployees(),
     adminUser ? getSalaryStructures() : Promise.resolve({ success: true as const, data: [] }),
     adminUser ? getPayrollRuns() : Promise.resolve({ success: true as const, data: [] }),
     getMyPayslips(),
     getMyCompensation(),
     adminUser ? getSalaryStructureConfig() : Promise.resolve({ success: true as const, data: null }),
-    adminUser ? getRazorpayXCredentials() : Promise.resolve({ success: true as const, data: null }),
+    ownerAdmin ? getRazorpayXCredentials() : Promise.resolve({ success: true as const, data: null }),
+    // Secret-free existence check for every payroll manager (credentials stay owner/admin).
+    adminUser && userCtx ? hasRazorpayXConnected(userCtx.orgId) : Promise.resolve(false),
   ]);
-  const razorpayxConnected = credsResult.success && credsResult.data != null;
+  const razorpayxConnected = rxConnected;
 
   const employees = empResult.success ? empResult.data : [];
   const salaryStructures = salaryResult.success ? salaryResult.data : [];
@@ -50,7 +57,7 @@ export default async function PayrollPage() {
   const myPayslips = mySlipsResult.success ? mySlipsResult.data : [];
   const myCompensation = myCompResult.success ? myCompResult.data : null;
 
-  // Late-policy flags keyed by run month (admin-only). Drives the bonus-ineligible badge.
+  // Late-policy flags keyed by run month (payroll managers). Drives the bonus-ineligible badge.
   const lateFlagsByMonth: Record<
     string,
     Array<{ employee_id: string; late_days_count: number; status: "flagged" | "overridden" }>
@@ -102,7 +109,10 @@ export default async function PayrollPage() {
   return (
     <PayrollClient
       engineEnabled={engineEnabled}
-      isAdmin={adminUser}
+      canManagePayroll={adminUser}
+      canManageAccess={ownerAdmin}
+      settingsConfig={configResult.success ? configResult.data : null}
+      razorpayxCredentials={credsResult.success ? credsResult.data : null}
       employees={employees as any}
       salaryStructures={salaryStructures}
       payrollRuns={payrollRuns}
@@ -113,6 +123,8 @@ export default async function PayrollPage() {
       currentEmployeeName={currentEmployeeName}
       activeConfigCreatedAt={activeConfigCreatedAt}
       razorpayxConnected={razorpayxConnected}
+      viewerEmployeeId={userCtx?.employeeId ?? null}
+      isPayrollAdminOnly={paOnly}
       lateFlagsByMonth={lateFlagsByMonth}
     />
   );

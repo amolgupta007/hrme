@@ -213,11 +213,11 @@ export async function loadPayslip(
   };
 }
 
-/** Admins see any slip in their org; others only their own, and never a draft. */
+/** Owner/admin/Payroll Admin (canViewAll) see any slip in their org; others only their own, and never a draft. */
 export function canViewPayslip(
-  viewer: { isAdmin: boolean; employeeId: string | null },
+  viewer: { canViewAll: boolean; employeeId: string | null },
   slip: { employeeId: string; runStatus: string },
 ): boolean {
-  if (viewer.isAdmin) return true;
+  if (viewer.canViewAll) return true;
   return !!viewer.employeeId && viewer.employeeId === slip.employeeId && slip.runStatus !== "draft";
 }

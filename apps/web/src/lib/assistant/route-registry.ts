@@ -171,6 +171,14 @@ export const ROUTE_REGISTRY = {
     required_role: "admin",
     required_plan: "business",
   },
+  payroll_admin_access: {
+    path: "/dashboard/payroll",
+    params: { tab: "settings" },
+    label: "Give someone Payroll Admin access",
+    description: "Let your accountant or payroll person manage payroll without making them an admin.",
+    required_role: "admin",
+    required_plan: "business",
+  },
   view_my_payslip: {
     path: "/dashboard/payroll",
     params: { tab: "my-payslips" },

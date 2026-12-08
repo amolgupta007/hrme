@@ -16,6 +16,8 @@ interface HeaderProps {
   /** Clock-in / clock-out reminder for the signed-in person, if one applies now. */
   attendanceReminder?: "clock_in" | "clock_out" | null;
   role?: UserRole;
+  /** Non-admin holding payroll manage access (shows the "Payroll Admin" chip). */
+  isPayrollAdmin?: boolean;
   orgs?: OrgMembership[];
   activeOrgId?: string;
 }
@@ -27,6 +29,7 @@ export function Header({
   badges,
   attendanceReminder = null,
   role = "employee",
+  isPayrollAdmin = false,
   orgs = [],
   activeOrgId = "",
 }: HeaderProps) {
@@ -109,6 +112,14 @@ export function Header({
       </div>
       {/* Actions */}
       <div className="flex items-center gap-2 ml-4">
+        {isPayrollAdmin && (
+          <Link
+            href="/dashboard/payroll"
+            className="rounded-full border border-primary/30 bg-primary/10 px-2.5 py-1 text-xs font-semibold text-primary"
+          >
+            Payroll Admin
+          </Link>
+        )}
         {/* Insights switcher — owner/admin only, Business plan (gated upstream) */}
         {insightsEnabled && (role === "owner" || role === "admin") && (
           <Link

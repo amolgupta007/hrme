@@ -3,6 +3,7 @@ import { listDepartments } from "@/actions/departments";
 import { getAllEmployeesOnboardingStatus } from "@/actions/onboarding";
 import { EmployeesClient } from "@/components/dashboard/employees-client";
 import { getCurrentUser, isAdmin } from "@/lib/current-user";
+import { hasFeature } from "@/config/plans";
 
 export default async function EmployeesPage() {
   const [employeesResult, departmentsResult, userCtx] = await Promise.all([
@@ -14,6 +15,7 @@ export default async function EmployeesPage() {
   const employees = employeesResult.success ? employeesResult.data : [];
   const departments = departmentsResult.success ? departmentsResult.data : [];
   const role = userCtx?.role ?? "employee";
+  const payrollPlan = userCtx ? hasFeature(userCtx.plan, "payroll", userCtx.customFeatures ?? null) : false;
 
   // Only fetch onboarding data for admins/owners
   const onboardingResult =
@@ -32,6 +34,7 @@ export default async function EmployeesPage() {
         employees={employees}
         departments={departments}
         role={role}
+        payrollPlan={payrollPlan}
         onboardingData={onboardingData}
       />
     </div>

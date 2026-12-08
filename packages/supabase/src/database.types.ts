@@ -3008,6 +3008,9 @@ export type Database = {
           pan_number: string | null
           payroll_excluded: boolean
           payroll_excluded_reason: string | null
+          payroll_access: string | null
+          payroll_access_granted_at: string | null
+          payroll_access_granted_by: string | null
           permanent_address: Json | null
           personal_email: string | null
           pf_number: string | null
@@ -3055,6 +3058,9 @@ export type Database = {
           pan_number?: string | null
           payroll_excluded?: boolean
           payroll_excluded_reason?: string | null
+          payroll_access?: string | null
+          payroll_access_granted_at?: string | null
+          payroll_access_granted_by?: string | null
           permanent_address?: Json | null
           personal_email?: string | null
           pf_number?: string | null
@@ -3102,6 +3108,9 @@ export type Database = {
           pan_number?: string | null
           payroll_excluded?: boolean
           payroll_excluded_reason?: string | null
+          payroll_access?: string | null
+          payroll_access_granted_at?: string | null
+          payroll_access_granted_by?: string | null
           permanent_address?: Json | null
           personal_email?: string | null
           pf_number?: string | null
@@ -3132,6 +3141,13 @@ export type Database = {
             columns: ["org_id"]
             isOneToOne: false
             referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "employees_payroll_access_granted_by_fkey"
+            columns: ["payroll_access_granted_by"]
+            isOneToOne: false
+            referencedRelation: "employees"
             referencedColumns: ["id"]
           },
           {

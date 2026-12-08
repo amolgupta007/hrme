@@ -11,12 +11,15 @@ export function BonusIneligibleBadge({
   lateDays,
   status,
   onOverridden,
+  readOnly = false,
 }: {
   employeeId: string;
   month: string;
   lateDays: number;
   status: "flagged" | "overridden";
   onOverridden?: () => void;
+  /** Show the block without the override action (a Payroll Admin's own row). */
+  readOnly?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const [reason, setReason] = useState("");
@@ -24,6 +27,17 @@ export function BonusIneligibleBadge({
 
   if (status === "overridden") {
     return <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-xs text-amber-800">Bonus override applied</span>;
+  }
+
+  if (readOnly) {
+    return (
+      <span
+        className="inline-flex items-center gap-1 rounded-full bg-red-100 px-2 py-0.5 text-xs text-red-700"
+        title="You can't change your own pay. Ask an owner or admin."
+      >
+        <AlertCircle className="h-3 w-3" /> Bonus-ineligible · {lateDays} late days
+      </span>
+    );
   }
 
   async function doOverride() {

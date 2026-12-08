@@ -4,7 +4,9 @@
 // the email render (payroll engine step 6). Admins can view any slip in their
 // org; employees only their own, never from a draft run.
 
-import { getCurrentUser, isAdmin } from "@/lib/current-user";
+import { getCurrentUser } from "@/lib/current-user";
+import { payrollAccessOf } from "@/lib/auth/require-payroll";
+import { canViewPayroll } from "@jambahr/shared/auth/payroll-access";
 import { createAdminSupabase } from "@/lib/supabase/server";
 import { canViewPayslip, loadPayslip } from "@/lib/payroll/payslip-data";
 import type { PayslipDocument } from "@jambahr/shared/payroll/payslip";
@@ -24,7 +26,7 @@ export async function getPayslipView(entryId: string): Promise<ActionResult<Pays
   if (typeof entryId !== "string" || !/^[0-9a-f-]{36}$/i.test(entryId)) return { success: false, error: "Pay slip not found" };
   try {
     const slip = await loadPayslip(createAdminSupabase() as any, user.orgId, entryId, { employeeId: user.employeeId });
-    if (!slip || !canViewPayslip({ isAdmin: isAdmin(user.role), employeeId: user.employeeId }, slip)) {
+    if (!slip || !canViewPayslip({ canViewAll: canViewPayroll(payrollAccessOf(user)), employeeId: user.employeeId }, slip)) {
       return { success: false, error: "Pay slip not found" };
     }
     const logo = slip.logo

@@ -1,7 +1,7 @@
 "use server";
 
 import { createAdminSupabase } from "@/lib/supabase/server";
-import { getCurrentUser, isAdmin } from "@/lib/current-user";
+import { requirePayrollManager, requirePayrollViewer } from "@/lib/auth/require-payroll";
 import { createRazorpayXClient, verifyFundAccount } from "@/lib/razorpayx";
 import type { ActionResult } from "@/types";
 
@@ -25,9 +25,9 @@ export type PennyDropResult = {
  * @param force - bypass cache and re-verify
  */
 export async function verifyEmployeeBeneficiary(employeeId: string, force = false): Promise<ActionResult<PennyDropResult>> {
-  const user = await getCurrentUser();
-  if (!user) return { success: false, error: "Not authenticated" };
-  if (!isAdmin(user.role)) return { success: false, error: "Only admins can verify beneficiaries" };
+  const auth = await requirePayrollManager();
+  if (!auth.ok) return { success: false, error: auth.error };
+  const user = auth.user;
 
   const sb = createAdminSupabase();
 
@@ -154,9 +154,9 @@ export async function verifyEmployeeBeneficiary(employeeId: string, force = fals
 
 /** Get the cached verification for an employee without triggering a new check. */
 export async function getCachedVerification(employeeId: string): Promise<ActionResult<PennyDropResult | null>> {
-  const user = await getCurrentUser();
-  if (!user) return { success: false, error: "Not authenticated" };
-  if (!isAdmin(user.role)) return { success: false, error: "Only admins can read verifications" };
+  const auth = await requirePayrollViewer();
+  if (!auth.ok) return { success: false, error: auth.error };
+  const user = auth.user;
 
   const sb = createAdminSupabase();
   const { data: bank } = await sb

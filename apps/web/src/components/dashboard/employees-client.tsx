@@ -27,10 +27,12 @@ interface EmployeesClientProps {
   employees: EmployeeWithDept[];
   departments: Department[];
   role: UserRole;
+  /** Org plan includes payroll (enables the Payroll access field). */
+  payrollPlan?: boolean;
   onboardingData: EmployeeOnboardingSummary[];
 }
 
-export function EmployeesClient({ employees, departments, role, onboardingData }: EmployeesClientProps) {
+export function EmployeesClient({ employees, departments, role, payrollPlan = false, onboardingData }: EmployeesClientProps) {
   const canManage = hasPermission(role, "admin");
   const canSeeOnboarding = role === "admin" || role === "owner";
   const router = useRouter();
@@ -286,6 +288,7 @@ export function EmployeesClient({ employees, departments, role, onboardingData }
           employee={editingEmployee}
           departments={departments}
           employees={employees}
+          canGrantPayrollAccess={payrollPlan && canSeeOnboarding}
         />
       )}
         </div>

@@ -4,11 +4,13 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { waitUntil } from "@vercel/functions";
 import { createAdminSupabase } from "@/lib/supabase/server";
-import { getCurrentUser, isAdmin } from "@/lib/current-user";
+import { getCurrentUser } from "@/lib/current-user";
+import { requirePayrollManager, requirePayrollViewer, payrollAccessOf, selfPayBlocked } from "@/lib/auth/require-payroll";
 import { computeCTCBreakdown, DEFAULT_RATIO_CONFIG, type RatioConfig } from "@/lib/ctc";
 import type { LineItem, LineItemCategory } from "@/lib/payroll/line-items";
 import { calculateRunEntries, runSnapshot, runTotals, type CalculateResult, type RunRow } from "@/lib/payroll/engine-run";
 import { writePayrollAudit } from "@/lib/payroll/engine-config";
+import { hasRazorpayXConnected, RAZORPAYX_MARK_PAID_ERROR } from "@/lib/payroll/razorpayx-status";
 import { sendRunPayslips } from "@/lib/payroll/payslip-email";
 import { notifyPayslipPaid } from "@/lib/mobile/notify";
 import { loadEngineCompensation, type EngineCompensation } from "@/lib/payroll/my-compensation";
@@ -173,10 +175,9 @@ export async function getSalaryStructureConfig(): Promise<ActionResult<{
   active: RatioConfig;
   history: SalaryStructureConfig[];
 }>> {
-  const user = await getCurrentUser();
-  if (!user) return { success: false, error: "Not authenticated" };
-  if (!isAdmin(user.role)) return { success: false, error: "Only admins can view salary structure config" };
-
+  const guard = await requirePayrollViewer();
+  if (!guard.ok) return { success: false, error: guard.error };
+  const user = guard.user;
   const sb = createAdminSupabase();
   const { data, error } = await sb
     .from("salary_structure_config")
@@ -203,9 +204,9 @@ export async function getSalaryStructureConfig(): Promise<ActionResult<{
 export async function upsertSalaryStructureConfig(
   input: z.infer<typeof RatioConfigSchema>
 ): Promise<ActionResult<void>> {
-  const user = await getCurrentUser();
-  if (!user) return { success: false, error: "Not authenticated" };
-  if (!isAdmin(user.role)) return { success: false, error: "Only admins can configure salary structure ratios" };
+  const guard = await requirePayrollManager();
+  if (!guard.ok) return { success: false, error: guard.error };
+  const user = guard.user;
 
   const parsed = RatioConfigSchema.safeParse(input);
   if (!parsed.success) return { success: false, error: parsed.error.errors[0].message };
@@ -228,16 +229,16 @@ export async function upsertSalaryStructureConfig(
 
   if (error) return { success: false, error: error.message };
   revalidatePath("/dashboard/settings");
+  revalidatePath("/dashboard/payroll");
   return { success: true, data: undefined };
 }
 
 export async function previewConfigImpact(
   proposed: RatioConfig
 ): Promise<ActionResult<ConfigImpactRow[]>> {
-  const user = await getCurrentUser();
-  if (!user) return { success: false, error: "Not authenticated" };
-  if (!isAdmin(user.role)) return { success: false, error: "Only admins can preview config impact" };
-
+  const guard = await requirePayrollManager();
+  if (!guard.ok) return { success: false, error: guard.error };
+  const user = guard.user;
   const sb = createAdminSupabase();
   const [{ data: structures }, { data: employees }] = await Promise.all([
     sb.from("salary_structures")
@@ -272,9 +273,9 @@ export async function previewConfigImpact(
 }
 
 export async function getSalaryStructures(): Promise<ActionResult<SalaryStructureRow[]>> {
-  const user = await getCurrentUser();
-  if (!user) return { success: false, error: "Not authenticated" };
-  if (!isAdmin(user.role)) return { success: false, error: "Only admins can view salary structures" };
+  const guard = await requirePayrollViewer();
+  if (!guard.ok) return { success: false, error: guard.error };
+  const user = guard.user;
 
   const supabase = createAdminSupabase();
 
@@ -411,12 +412,15 @@ export async function getMyEngineCompensation(): Promise<ActionResult<MyEngineCo
 export async function upsertSalaryStructure(
   input: z.infer<typeof SalaryStructureSchema>
 ): Promise<ActionResult<void>> {
-  const user = await getCurrentUser();
-  if (!user) return { success: false, error: "Not authenticated" };
-  if (!isAdmin(user.role)) return { success: false, error: "Only admins can configure salaries" };
+  const guard = await requirePayrollManager();
+  if (!guard.ok) return { success: false, error: guard.error };
+  const user = guard.user;
 
   const parsed = SalaryStructureSchema.safeParse(input);
   if (!parsed.success) return { success: false, error: parsed.error.errors[0].message };
+
+  const selfPay = selfPayBlocked(user, parsed.data.employee_id);
+  if (selfPay) return { success: false, error: selfPay };
 
   const { employee_id, ctc, state, is_metro, include_hra, effective_from, tax_regime, additional_deductions_annual } = parsed.data;
   const ratioConfig = await getActiveRatioConfig(user.orgId);
@@ -460,9 +464,12 @@ export async function upsertSalaryStructure(
 }
 
 export async function deleteSalaryStructure(employeeId: string): Promise<ActionResult<void>> {
-  const user = await getCurrentUser();
-  if (!user) return { success: false, error: "Not authenticated" };
-  if (!isAdmin(user.role)) return { success: false, error: "Only admins can remove salary structures" };
+  const guard = await requirePayrollManager();
+  if (!guard.ok) return { success: false, error: guard.error };
+  const user = guard.user;
+
+  const selfPay = selfPayBlocked(user, employeeId);
+  if (selfPay) return { success: false, error: selfPay };
 
   const supabase = createAdminSupabase();
 
@@ -484,9 +491,9 @@ export async function deleteSalaryStructure(employeeId: string): Promise<ActionR
  * to propagate new ratios into existing employee structures.
  */
 export async function recomputeAllSalaryStructures(): Promise<ActionResult<{ recomputed: number }>> {
-  const user = await getCurrentUser();
-  if (!user) return { success: false, error: "Not authenticated" };
-  if (!isAdmin(user.role)) return { success: false, error: "Only admins can recompute salary structures" };
+  const guard = await requirePayrollManager();
+  if (!guard.ok) return { success: false, error: guard.error };
+  const user = guard.user;
 
   const sb = createAdminSupabase();
   const ratioConfig = await getActiveRatioConfig(user.orgId);
@@ -535,9 +542,9 @@ export async function recomputeAllSalaryStructures(): Promise<ActionResult<{ rec
 // ---- Payroll Runs ----
 
 export async function getPayrollRuns(): Promise<ActionResult<PayrollRun[]>> {
-  const user = await getCurrentUser();
-  if (!user) return { success: false, error: "Not authenticated" };
-  if (!isAdmin(user.role)) return { success: false, error: "Only admins can view payroll runs" };
+  const guard = await requirePayrollViewer();
+  if (!guard.ok) return { success: false, error: guard.error };
+  const user = guard.user;
 
   const supabase = createAdminSupabase();
 
@@ -555,9 +562,9 @@ export async function getPayrollRuns(): Promise<ActionResult<PayrollRun[]>> {
 export async function createPayrollRun(
   input: z.infer<typeof PayrollRunSchema>
 ): Promise<ActionResult<{ id: string }>> {
-  const user = await getCurrentUser();
-  if (!user) return { success: false, error: "Not authenticated" };
-  if (!isAdmin(user.role)) return { success: false, error: "Only admins can create payroll runs" };
+  const guard = await requirePayrollManager();
+  if (!guard.ok) return { success: false, error: guard.error };
+  const user = guard.user;
 
   const parsed = PayrollRunSchema.safeParse(input);
   if (!parsed.success) return { success: false, error: parsed.error.errors[0].message };
@@ -604,9 +611,9 @@ const LOCKED_RUN = "This month's payroll is processed and locked. Reopen it to m
  * freely until it is processed. Rules are chosen by the run's PAY MONTH.
  */
 export async function calculatePayrollRun(runId: string): Promise<ActionResult<CalculateResult>> {
-  const user = await getCurrentUser();
-  if (!user) return { success: false, error: "Not authenticated" };
-  if (!isAdmin(user.role)) return { success: false, error: "Only admins can calculate payroll" };
+  const guard = await requirePayrollManager();
+  if (!guard.ok) return { success: false, error: guard.error };
+  const user = guard.user;
   const supabase = createAdminSupabase();
   const run = await loadOwnRun(supabase, user.orgId, runId);
   if (!run) return { success: false, error: "Payroll run not found" };
@@ -630,9 +637,9 @@ export async function calculatePayrollRun(runId: string): Promise<ActionResult<C
  * used. Later changes to salaries, settings or rules never alter it.
  */
 export async function processPayrollRun(runId: string): Promise<ActionResult<CalculateResult>> {
-  const user = await getCurrentUser();
-  if (!user) return { success: false, error: "Not authenticated" };
-  if (!isAdmin(user.role)) return { success: false, error: "Only admins can process payroll" };
+  const guard = await requirePayrollManager();
+  if (!guard.ok) return { success: false, error: guard.error };
+  const user = guard.user;
   const supabase = createAdminSupabase();
   const run = await loadOwnRun(supabase, user.orgId, runId);
   if (!run) return { success: false, error: "Payroll run not found" };
@@ -680,9 +687,9 @@ export async function processPayrollRun(runId: string): Promise<ActionResult<Cal
  * as an adjustment instead. Reason required; audited.
  */
 export async function reopenPayrollRun(runId: string, reason: string): Promise<ActionResult<void>> {
-  const user = await getCurrentUser();
-  if (!user) return { success: false, error: "Not authenticated" };
-  if (!isAdmin(user.role)) return { success: false, error: "Only admins can reopen payroll" };
+  const guard = await requirePayrollManager();
+  if (!guard.ok) return { success: false, error: guard.error };
+  const user = guard.user;
   const why = (reason ?? "").trim();
   if (why.length < 3) return { success: false, error: "Say why this month is being reopened" };
   const supabase = createAdminSupabase();
@@ -736,9 +743,9 @@ async function recalculateDraftEntry(supabase: ReturnType<typeof createAdminSupa
 }
 
 export async function sendPayslipEmail(runId: string): Promise<ActionResult<{ sent: number; failed: number }>> {
-  const user = await getCurrentUser();
-  if (!user) return { success: false, error: "Not authenticated" };
-  if (!isAdmin(user.role)) return { success: false, error: "Only admins can send payslips" };
+  const guard = await requirePayrollManager();
+  if (!guard.ok) return { success: false, error: guard.error };
+  const user = guard.user;
 
   const sb = createAdminSupabase();
   const { data: run } = await sb.from("payroll_runs").select("id, org_id, status").eq("id", runId).single();
@@ -751,9 +758,16 @@ export async function sendPayslipEmail(runId: string): Promise<ActionResult<{ se
 }
 
 export async function markPayrollPaid(runId: string): Promise<ActionResult<void>> {
-  const user = await getCurrentUser();
-  if (!user) return { success: false, error: "Not authenticated" };
-  if (!isAdmin(user.role)) return { success: false, error: "Only admins can mark payroll as paid" };
+  const guard = await requirePayrollManager();
+  if (!guard.ok) return { success: false, error: guard.error };
+  const user = guard.user;
+
+  // RazorpayX orgs pay through payouts, which stay owner/admin (Phase 2 opens
+  // them to Payroll Admins). A Payroll Admin must not mark such a run paid by hand.
+  const ownerOrAdmin = user.role === "owner" || user.role === "admin";
+  if (!ownerOrAdmin && (await hasRazorpayXConnected(user.orgId))) {
+    return { success: false, error: RAZORPAYX_MARK_PAID_ERROR };
+  }
 
   const supabase = createAdminSupabase();
 
@@ -779,9 +793,9 @@ export async function markPayrollPaid(runId: string): Promise<ActionResult<void>
 }
 
 export async function deletePayrollRun(runId: string): Promise<ActionResult<void>> {
-  const user = await getCurrentUser();
-  if (!user) return { success: false, error: "Not authenticated" };
-  if (!isAdmin(user.role)) return { success: false, error: "Only admins can delete payroll runs" };
+  const guard = await requirePayrollManager();
+  if (!guard.ok) return { success: false, error: guard.error };
+  const user = guard.user;
 
   const supabase = createAdminSupabase();
 
@@ -836,9 +850,9 @@ export async function deletePayrollRun(runId: string): Promise<ActionResult<void
 // ---- Payroll Entries ----
 
 export async function getPayrollEntries(runId: string): Promise<ActionResult<PayrollEntry[]>> {
-  const user = await getCurrentUser();
-  if (!user) return { success: false, error: "Not authenticated" };
-  if (!isAdmin(user.role)) return { success: false, error: "Only admins can view payroll entries" };
+  const guard = await requirePayrollViewer();
+  if (!guard.ok) return { success: false, error: guard.error };
+  const user = guard.user;
 
   const supabase = createAdminSupabase();
 
@@ -897,9 +911,9 @@ export async function updatePayrollEntry(
   entryId: string,
   updates: { bonus?: number; lop_days: number; late_penalty_days?: number }
 ): Promise<ActionResult<void>> {
-  const user = await getCurrentUser();
-  if (!user) return { success: false, error: "Not authenticated" };
-  if (!isAdmin(user.role)) return { success: false, error: "Only admins can edit payroll entries" };
+  const guard = await requirePayrollManager();
+  if (!guard.ok) return { success: false, error: guard.error };
+  const user = guard.user;
   if (!(updates.lop_days >= 0) || updates.lop_days > 31) return { success: false, error: "LOP days must be between 0 and 31" };
   if (updates.late_penalty_days !== undefined && (!(updates.late_penalty_days >= 0) || updates.late_penalty_days > 31)) {
     return { success: false, error: "Late-penalty days must be between 0 and 31" };
@@ -914,6 +928,8 @@ export async function updatePayrollEntry(
     .single();
   if (fetchErr || !entry) return { success: false, error: "Entry not found" };
   const e = entry as any;
+  const selfPay = selfPayBlocked(user, e.employee_id);
+  if (selfPay) return { success: false, error: selfPay };
   const run = await loadOwnRun(supabase, user.orgId, e.payroll_run_id);
   if (!run) return { success: false, error: "Payroll run not found" };
   if (run.status !== "draft") return { success: false, error: LOCKED_RUN };
@@ -1037,7 +1053,7 @@ export async function listPayrollLineItems(entryId: string): Promise<ActionResul
   if (!entry) return { success: false, error: "Entry not found" };
   if ((entry as any).org_id !== user.orgId) return { success: false, error: "Unauthorized" };
   // Non-admins may only read their own entry's line items.
-  if (!isAdmin(user.role) && (entry as any).employee_id !== user.employeeId) {
+  if (payrollAccessOf(user) === null && (entry as any).employee_id !== user.employeeId) {
     return { success: false, error: "Unauthorized" };
   }
 
@@ -1062,9 +1078,9 @@ export async function listPayrollLineItems(entryId: string): Promise<ActionResul
 }
 
 export async function addPayrollLineItem(input: z.infer<typeof LineItemSchema>): Promise<ActionResult<{ id: string }>> {
-  const user = await getCurrentUser();
-  if (!user) return { success: false, error: "Not authenticated" };
-  if (!isAdmin(user.role)) return { success: false, error: "Only admins can add line items" };
+  const guard = await requirePayrollManager();
+  if (!guard.ok) return { success: false, error: guard.error };
+  const user = guard.user;
   const parsed = LineItemSchema.safeParse(input);
   if (!parsed.success) return { success: false, error: parsed.error.errors[0].message };
 
@@ -1072,10 +1088,12 @@ export async function addPayrollLineItem(input: z.infer<typeof LineItemSchema>):
   // Verify the entry is in caller's org and the run is not paid.
   const { data: entry } = await sb
     .from("payroll_entries")
-    .select("id, org_id, payroll_run_id")
+    .select("id, org_id, payroll_run_id, employee_id")
     .eq("id", parsed.data.payroll_entry_id)
     .single();
   if (!entry || (entry as any).org_id !== user.orgId) return { success: false, error: "Entry not found" };
+  const selfPay = selfPayBlocked(user, (entry as any).employee_id);
+  if (selfPay) return { success: false, error: selfPay };
 
   const { data: run } = await sb
     .from("payroll_runs")
@@ -1140,9 +1158,9 @@ export async function addPayrollLineItem(input: z.infer<typeof LineItemSchema>):
 }
 
 export async function removePayrollLineItem(itemId: string): Promise<ActionResult<void>> {
-  const user = await getCurrentUser();
-  if (!user) return { success: false, error: "Not authenticated" };
-  if (!isAdmin(user.role)) return { success: false, error: "Only admins can remove line items" };
+  const guard = await requirePayrollManager();
+  if (!guard.ok) return { success: false, error: guard.error };
+  const user = guard.user;
 
   const sb = createAdminSupabase();
   const { data: item } = await sb
@@ -1154,9 +1172,12 @@ export async function removePayrollLineItem(itemId: string): Promise<ActionResul
 
   const { data: entry } = await sb
     .from("payroll_entries")
-    .select("payroll_run_id")
+    .select("payroll_run_id, employee_id")
     .eq("id", (item as any).payroll_entry_id)
     .single();
+  if (!entry) return { success: false, error: "Entry not found" };
+  const selfPay = selfPayBlocked(user, (entry as any).employee_id);
+  if (selfPay) return { success: false, error: selfPay };
   const { data: run } = await sb
     .from("payroll_runs")
     .select("status")

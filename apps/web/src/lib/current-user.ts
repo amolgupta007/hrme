@@ -4,7 +4,12 @@ import { normalizePhone } from "@/lib/phone";
 import { createAdminSupabase } from "@/lib/supabase/server";
 import { resolveActiveOrg, ACTIVE_ORG_COOKIE } from "@/lib/auth/active-org";
 import type { UserRole } from "@/types";
-import type { OrgPlan } from "@/config/plans";
+import { hasFeature, type OrgPlan } from "@/config/plans";
+import {
+  effectivePayrollAccess,
+  type PayrollAccess,
+  type PayrollGrant,
+} from "@jambahr/shared/auth/payroll-access";
 
 export type UserContext = {
   orgId: string;
@@ -16,6 +21,10 @@ export type UserContext = {
   employmentType: "full_time" | "part_time" | "contract" | "intern" | null;
   plan: OrgPlan;
   customFeatures: string[] | null;
+  /** Raw employees.payroll_access grant (Payroll Admin); ignored for owner/admin. */
+  payrollGrant: PayrollGrant | null;
+  /** Effective payroll access: needs the payroll plan feature; owner/admin always manage. */
+  payrollAccess: PayrollAccess;
   jambaHireEnabled: boolean;
   assistantEnabled: boolean;
   assistantTenantDocsEnabled: boolean;
@@ -79,7 +88,7 @@ export async function getCurrentUser(
     const { data, error } = await supabase
       .from("employees")
       .select(
-        "id, role, first_name, employment_type, org_id, organizations!inner(id, name, plan, settings, custom_features)"
+        "id, role, first_name, employment_type, payroll_access, org_id, organizations!inner(id, name, plan, settings, custom_features)"
       )
       .eq("clerk_user_id", userId as string)
       .neq("status", "terminated")
@@ -202,6 +211,15 @@ export async function getCurrentUser(
   const firstName: string | null = active.first_name;
   const employmentType = (active.employment_type ?? null) as "full_time" | "part_time" | "contract" | "intern" | null;
 
+  const rawGrant = (active as any).payroll_access;
+  const payrollGrant: PayrollGrant | null =
+    rawGrant === "manage" || rawGrant === "view" ? rawGrant : null;
+  const payrollAccess = effectivePayrollAccess({
+    role,
+    grant: payrollGrant,
+    hasPayrollFeature: hasFeature(plan, "payroll", customFeatures),
+  });
+
   return {
     orgId,
     orgName,
@@ -212,6 +230,8 @@ export async function getCurrentUser(
     employmentType,
     plan,
     customFeatures,
+    payrollGrant,
+    payrollAccess,
     jambaHireEnabled,
     assistantEnabled,
     assistantTenantDocsEnabled,

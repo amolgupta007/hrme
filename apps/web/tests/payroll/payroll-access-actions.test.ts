@@ -13,6 +13,12 @@ vi.mock("@/lib/current-user", () => ({
   isManagerOrAbove: (role: string) => ["owner", "admin", "manager"].includes(role),
 }));
 
+let failAudit = false;
+vi.mock("@/lib/payroll/engine-config", async (orig) => {
+  const m: any = await orig();
+  return { ...m, writePayrollAudit: vi.fn(async (...a: any[]) => (failAudit ? "audit boom" : m.writePayrollAudit(...a))) };
+});
+
 import { revalidatePath } from "next/cache";
 import { listPayrollAdmins, setPayrollAccess } from "../../src/actions/payroll-access";
 
@@ -23,6 +29,7 @@ const snapshot = () => JSON.stringify(db);
 
 beforeEach(() => {
   vi.clearAllMocks();
+  failAudit = false;
   currentUser = { orgId: ORG, employeeId: ADMIN, role: "admin", plan: "business", clerkUserId: "c" };
   db = {
     employees: [
@@ -89,6 +96,29 @@ describe("setPayrollAccess", () => {
   it.each([["other org", "e-other"], ["terminated", "e-term"], ["missing", "nope"]])("%s -> Employee not found", async (_n, id) => {
     const before = snapshot();
     expect(await setPayrollAccess(id, "manage")).toEqual({ success: false, error: "Employee not found" });
+    expect(snapshot()).toBe(before);
+  });
+
+  it("rolls the row back when the audit write fails", async () => {
+    await setPayrollAccess(T1, "manage");
+    const row = db.employees.find((e: any) => e.id === T1);
+    const before = { ...row };
+    const logLen = db.payroll_audit_log.length;
+    failAudit = true;
+    expect(await setPayrollAccess(T1, null)).toEqual({ success: false, error: "audit boom" });
+    expect(db.employees.find((e: any) => e.id === T1)).toMatchObject({
+      payroll_access: "manage", payroll_access_granted_by: before.payroll_access_granted_by, payroll_access_granted_at: before.payroll_access_granted_at,
+    });
+    expect(db.payroll_audit_log).toHaveLength(logLen);
+    // grant path too
+    const t = db.employees.find((e: any) => e.id === "e-term"); t.status = "active";
+    expect(await setPayrollAccess("e-term", "manage")).toMatchObject({ success: false });
+    expect(db.employees.find((e: any) => e.id === "e-term").payroll_access).toBeNull();
+  });
+
+  it("rejects an unsupported value with no write", async () => {
+    const before = snapshot();
+    expect(await setPayrollAccess(T1, "view" as any)).toEqual({ success: false, error: "Invalid access" });
     expect(snapshot()).toBe(before);
   });
 

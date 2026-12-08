@@ -81,7 +81,7 @@ export async function setPayrollAccess(employeeId: string, access: "manage" | nu
   const sb = createAdminSupabase();
   const { data: target, error } = await sb
     .from("employees")
-    .select("id, role, status, payroll_access")
+    .select("id, role, status, payroll_access, payroll_access_granted_by, payroll_access_granted_at")
     .eq("id", employeeId)
     .eq("org_id", user.orgId)
     .maybeSingle();
@@ -94,17 +94,26 @@ export async function setPayrollAccess(employeeId: string, access: "manage" | nu
 
   const previous: string | null = t.payroll_access ?? null;
   if (previous === access) return { success: true, data: undefined };
+  const prevBy: string | null = t.payroll_access_granted_by ?? null;
+  const prevAt: string | null = t.payroll_access_granted_at ?? null;
 
-  const { error: upErr } = await sb
-    .from("employees")
-    .update({
-      payroll_access: access,
-      payroll_access_granted_by: access ? user.employeeId : null,
-      payroll_access_granted_at: access ? new Date().toISOString() : null,
-    })
-    .eq("id", employeeId)
-    .eq("org_id", user.orgId);
+  // Conditional on the value we judged, so a concurrent change can't be overwritten or double-audited.
+  const guarded = (q: any) => (previous === null ? q.is("payroll_access", null) : q.eq("payroll_access", previous));
+  const { data: hit, error: upErr } = await guarded(
+    sb
+      .from("employees")
+      .update({
+        payroll_access: access,
+        payroll_access_granted_by: access ? user.employeeId : null,
+        payroll_access_granted_at: access ? new Date().toISOString() : null,
+      })
+      .eq("id", employeeId)
+      .eq("org_id", user.orgId),
+  ).select("id");
   if (upErr) return { success: false, error: upErr.message };
+  if (!hit || hit.length === 0) {
+    return { success: false, error: "Payroll access changed meanwhile — refresh and try again" };
+  }
 
   const auditErr = await writePayrollAudit(sb, user.orgId, user.employeeId, [
     {
@@ -117,7 +126,19 @@ export async function setPayrollAccess(employeeId: string, access: "manage" | nu
       reason: access ? "granted" : "revoked",
     },
   ]);
-  if (auditErr) return { success: false, error: auditErr };
+  if (auditErr) {
+    // Compensate: an unaudited grant must not stay applied.
+    const rb = await sb
+      .from("employees")
+      .update({ payroll_access: previous, payroll_access_granted_by: prevBy, payroll_access_granted_at: prevAt })
+      .eq("id", employeeId)
+      .eq("org_id", user.orgId)
+      .eq("payroll_access", access as any);
+    return {
+      success: false,
+      error: rb.error ? `${auditErr} (rollback also failed — check payroll access for this employee)` : auditErr,
+    };
+  }
 
   revalidatePath("/dashboard/payroll");
   revalidatePath("/dashboard/employees");

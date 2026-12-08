@@ -15,7 +15,7 @@ Owners/admins can grant an accountant or payroll person full payroll access with
 - Help article `payroll_admin_access` (run `npm run embed:help` after deploy).
 
 ## Not in Phase 1
-RazorpayX / Pay Now / disbursement, OT push and contractor pay stay owner/admin (Phase 2). Payroll Admins mark runs paid manually. No payroll emails or dashboard card.
+RazorpayX / Pay Now / disbursement, OT push and contractor pay stay owner/admin (Phase 2). Payroll Admins mark runs paid manually, except in RazorpayX orgs, where only an owner/admin can (server-enforced). Payroll Admins also cannot waive their own late flag. No payroll emails or dashboard card.
 
 ## Open
 Manual signed-in run-through was not possible in the build container; pending on the Vercel preview.

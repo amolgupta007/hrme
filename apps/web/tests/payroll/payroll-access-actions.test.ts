@@ -173,7 +173,7 @@ describe("listPayrollAdmins", () => {
   });
 
   it("lists only manage grants on manager/employee rows (not 'view', not admins promoted from PA)", async () => {
-    db.employees.find((e: any) => e.id === T1).payroll_access = "manage";
+    (db.employees as any[]).find((e: any) => e.id === T1)!.payroll_access = "manage";
     db.employees.push(
       { id: "e-view", org_id: ORG, first_name: "Vi", last_name: "Ew", email: null, role: "employee", status: "active", payroll_access: "view" },
       { id: "e-mgr", org_id: ORG, first_name: "Ma", last_name: "Nager", email: null, role: "manager", status: "active", payroll_access: "manage" },

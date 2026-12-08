@@ -17,6 +17,6 @@ A Payroll Admin is for your accountant or payroll person. They get full access t
 
 You can also set it from **Employees**: edit the employee and change the **Payroll access** field.
 
-What a Payroll Admin can do: run, process and edit payroll, manage salary structures, settings and line items, and view payslips and bank details, then mark a run as paid manually.
+What a Payroll Admin can do: run, process and edit payroll, manage salary structures, settings and line items, and view payslips and bank details, then mark a run as paid manually (if your company pays through RazorpayX, an owner or admin sends the payouts instead).
 
 What they cannot do: change their own pay (they are asked to contact an owner or admin), connect RazorpayX or use Pay Now (owner/admin only for now), or see any other part of the app beyond their normal employee view. Every grant and revoke is recorded in the payroll audit log.

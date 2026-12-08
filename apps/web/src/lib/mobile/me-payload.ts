@@ -7,6 +7,7 @@ import {
   DEFAULT_LOCATION_PUNCH_SETTINGS,
   type LocationPunchSettings,
 } from "@jambahr/shared/attendance/geo-punch";
+import type { PayrollAccess } from "@jambahr/shared/auth/payroll-access";
 import type { UserRole } from "@/types";
 
 export type MeUserContext = {
@@ -14,6 +15,7 @@ export type MeUserContext = {
   orgName: string;
   role: UserRole;
   plan: string;
+  payrollAccess?: PayrollAccess;
   attendanceEnabled?: boolean;
 };
 
@@ -62,6 +64,7 @@ export function buildMePayload(
     orgName: user.orgName,
     role: user.role,
     plan: user.plan,
+    payrollAccess: user.payrollAccess ?? null,
     employee,
     memberships,
     attendance: {

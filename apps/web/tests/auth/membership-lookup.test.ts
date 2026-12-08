@@ -137,4 +137,25 @@ describe("membership lookup failure vs. empty result", () => {
     expect(isMembershipLookupError(null)).toBe(false);
     expect(isMembershipLookupError("no workspace")).toBe(false);
   });
+
+  it("derives payroll grant + effective access from the grant and plan", async () => {
+    const row = {
+      ...MEMBERSHIP_ROW,
+      role: "employee",
+      payroll_access: "manage",
+      organizations: { ...ORG, plan: "business" },
+    };
+    state.result = { data: [row], error: null };
+    const biz = await getCurrentUser();
+    expect(biz?.payrollGrant).toBe("manage");
+    expect(biz?.payrollAccess).toBe("manage");
+
+    state.result = {
+      data: [{ ...row, organizations: { ...ORG, plan: "growth" } }],
+      error: null,
+    };
+    const growth = await getCurrentUser();
+    expect(growth?.payrollGrant).toBe("manage");
+    expect(growth?.payrollAccess).toBeNull();
+  });
 });

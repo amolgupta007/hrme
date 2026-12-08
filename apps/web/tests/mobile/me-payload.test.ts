@@ -30,6 +30,7 @@ describe("buildMePayload", () => {
       orgName: "Acme",
       role: "employee",
       plan: "business",
+      payrollAccess: null,
       employee: {
         id: "emp-1",
         firstName: "Priya",
@@ -47,6 +48,11 @@ describe("buildMePayload", () => {
         locationPunch: { enabled: false, mode: "optional" },
       },
     });
+  });
+
+  it("passes the effective payroll access through, defaulting to null", () => {
+    expect(buildMePayload({ ...user, payrollAccess: "manage" }, null, []).payrollAccess).toBe("manage");
+    expect(buildMePayload(user, null, []).payrollAccess).toBeNull();
   });
 
   describe("attendance capabilities", () => {

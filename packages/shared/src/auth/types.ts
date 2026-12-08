@@ -5,6 +5,7 @@
  * the only surface mobile code depends on.
  */
 import type { UserRole } from "../types";
+import type { PayrollAccess } from "./payroll-access";
 
 export type MobileOrgMembership = {
   orgId: string;
@@ -27,6 +28,8 @@ export type MobileMeResponse = {
   orgName: string;
   role: UserRole;
   plan: string;
+  /** Effective payroll access (Payroll Admin grant, owner/admin, plan-gated). */
+  payrollAccess: PayrollAccess;
   employee: MobileEmployee | null;
   /** All non-terminated org memberships, oldest first (org switcher, later). */
   memberships: MobileOrgMembership[];

@@ -8,6 +8,7 @@ import { ChevronDown, X } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
+import { setPayrollAccess } from "@/actions/payroll-access";
 import { addEmployee, updateEmployee, updateEmployeeIdentifiers } from "@/actions/employees";
 import {
   EMPTY_EMPLOYEE_IDS,
@@ -23,6 +24,8 @@ interface EmployeeFormProps {
   employee?: Employee | null;
   departments: Department[];
   employees: Employee[];
+  /** Viewer is owner/admin and the org plan includes payroll. */
+  canGrantPayrollAccess?: boolean;
 }
 
 const EMPTY_FORM = {
@@ -40,15 +43,21 @@ const EMPTY_FORM = {
   reportingManager2Id: "",
 };
 
-export function EmployeeForm({ open, onOpenChange, employee, departments, employees }: EmployeeFormProps) {
+export function EmployeeForm({ open, onOpenChange, employee, departments, employees, canGrantPayrollAccess = false }: EmployeeFormProps) {
   const isEdit = !!employee;
   const [loading, setLoading] = React.useState(false);
   const [form, setForm] = React.useState(EMPTY_FORM);
   const [ids, setIds] = React.useState<EmployeeIds>(EMPTY_EMPLOYEE_IDS);
   const [initialIds, setInitialIds] = React.useState<EmployeeIds>(EMPTY_EMPLOYEE_IDS);
+  const [payrollAccess, setPayrollAccessValue] = React.useState<"none" | "manage">("none");
+  const initialPayrollAccess: "none" | "manage" =
+    (employee as { payroll_access?: string | null } | null | undefined)?.payroll_access === "manage"
+      ? "manage"
+      : "none";
 
   // Populate form when editing
   React.useEffect(() => {
+    setPayrollAccessValue(initialPayrollAccess);
     if (employee) {
       setForm({
         firstName: employee.first_name,
@@ -99,6 +108,15 @@ export function EmployeeForm({ open, onOpenChange, employee, departments, employ
     return eligible;
   }, [employees, employee]);
 
+  // Edit mode, owner/admin viewer on a payroll plan, target is a manager/employee
+  // (and not being promoted to admin in this same form).
+  const showPayrollAccess =
+    canGrantPayrollAccess &&
+    isEdit &&
+    !!employee &&
+    (employee.role === "manager" || employee.role === "employee") &&
+    (form.role as string) !== "admin";
+
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
 
@@ -136,6 +154,15 @@ export function EmployeeForm({ open, onOpenChange, employee, departments, employ
         setLoading(false);
         toast.error(`${isEdit ? "Saved" : "Added"}, but the IDs weren't saved: ${idsResult.error}`);
         if (!isEdit) onOpenChange(false);
+        return;
+      }
+    }
+
+    if (showPayrollAccess && payrollAccess !== initialPayrollAccess) {
+      const accessResult = await setPayrollAccess(employee.id, payrollAccess === "manage" ? "manage" : null);
+      if (!accessResult.success) {
+        setLoading(false);
+        toast.error(`Saved, but payroll access wasn't changed: ${accessResult.error}`);
         return;
       }
     }
@@ -261,6 +288,19 @@ export function EmployeeForm({ open, onOpenChange, employee, departments, employ
                 />
               </Field>
             </div>
+
+            {showPayrollAccess && (
+              <Field label="Payroll access">
+                <SelectField
+                  value={payrollAccess}
+                  onValueChange={(v) => setPayrollAccessValue(v as "none" | "manage")}
+                  options={[
+                    { value: "none", label: "None" },
+                    { value: "manage", label: "Payroll Admin" },
+                  ]}
+                />
+              </Field>
+            )}
 
             <Field label="Work arrangement">
               <SelectField

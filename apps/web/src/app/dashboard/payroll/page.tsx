@@ -2,6 +2,7 @@ import { getCurrentUser } from "@/lib/current-user";
 import { UpgradeGate } from "@/components/layout/upgrade-gate";
 import { hasFeature } from "@/config/plans";
 import { isAdmin } from "@/lib/current-user";
+import { canManagePayroll } from "@jambahr/shared/auth/payroll-access";
 import { listEmployees } from "@/actions/employees";
 import {
   getSalaryStructures,
@@ -26,7 +27,8 @@ export default async function PayrollPage() {
     return <UpgradeGate feature="Payroll & Compensation" requiredPlan="business" currentPlan={plan} />;
   }
 
-  const adminUser = userCtx ? isAdmin(userCtx.role) : false;
+  const adminUser = userCtx ? canManagePayroll(userCtx.payrollAccess) : false;
+  const ownerAdmin = userCtx ? isAdmin(userCtx.role) : false;
 
   const [empResult, salaryResult, runsResult, mySlipsResult, myCompResult, configResult, credsResult] = await Promise.all([
     listEmployees(),
@@ -35,7 +37,7 @@ export default async function PayrollPage() {
     getMyPayslips(),
     getMyCompensation(),
     adminUser ? getSalaryStructureConfig() : Promise.resolve({ success: true as const, data: null }),
-    adminUser ? getRazorpayXCredentials() : Promise.resolve({ success: true as const, data: null }),
+    ownerAdmin ? getRazorpayXCredentials() : Promise.resolve({ success: true as const, data: null }),
   ]);
   const razorpayxConnected = credsResult.success && credsResult.data != null;
 
@@ -102,7 +104,10 @@ export default async function PayrollPage() {
   return (
     <PayrollClient
       engineEnabled={engineEnabled}
-      isAdmin={adminUser}
+      canManagePayroll={adminUser}
+      canManageAccess={ownerAdmin}
+      settingsConfig={configResult.success ? configResult.data : null}
+      razorpayxCredentials={credsResult.success ? credsResult.data : null}
       employees={employees as any}
       salaryStructures={salaryStructures}
       payrollRuns={payrollRuns}

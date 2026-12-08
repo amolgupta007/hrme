@@ -11,6 +11,7 @@ import { canUseAssistant } from "@/lib/assistant/permissions";
 import { hasFeature } from "@/config/plans";
 import { WorkspaceUnavailable } from "@/components/layout/workspace-unavailable";
 import { SetPasswordBanner } from "@/components/layout/set-password-banner";
+import { isPayrollAdminOnly } from "@jambahr/shared/auth/payroll-access";
 
 export default async function DashboardLayout({
   children,
@@ -68,6 +69,7 @@ export default async function DashboardLayout({
             badges={badges}
             attendanceReminder={attendanceReminder}
             role={role}
+            isPayrollAdmin={isPayrollAdminOnly({ role, access: userCtx.payrollAccess })}
             orgs={orgs}
             activeOrgId={userCtx.orgId}
           />

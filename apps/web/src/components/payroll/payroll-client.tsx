@@ -10,6 +10,11 @@ import {
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { formatINR } from "@/lib/ctc";
+import type { RatioConfig } from "@/lib/ctc";
+import { payrollTabs } from "@/lib/payroll/client-tabs";
+import { PayrollSection } from "@/components/settings/payroll-section";
+import { PayrollAdminsCard } from "./payroll-admins-card";
+import type { MaskedRazorpayXCredentials } from "@/actions/razorpayx-credentials";
 import { SalaryStructureDialog } from "./salary-structure-dialog";
 import { EngineSalaryTab } from "./engine/engine-salary-tab";
 import { PayrollRunDialog } from "./payroll-run-dialog";
@@ -37,6 +42,7 @@ import type {
   MyPayslip,
   MyCompensation,
   MyEngineCompensation,
+  SalaryStructureConfig,
 } from "@/actions/payroll";
 import { EngineCompensationCard } from "./engine-compensation-card";
 
@@ -46,10 +52,17 @@ interface Employee {
   last_name: string;
   designation: string | null;
   status: string;
+  role?: string;
+  payroll_access?: string | null;
 }
 
 interface Props {
-  isAdmin: boolean;
+  /** Effective payroll manage access (owner/admin or Payroll Admin). */
+  canManagePayroll: boolean;
+  /** Owner/admin only: sees RazorpayX settings and the Payroll Admins card. */
+  canManageAccess?: boolean;
+  settingsConfig?: { active: RatioConfig; history: SalaryStructureConfig[] } | null;
+  razorpayxCredentials?: MaskedRazorpayXCredentials | null;
   /** The org has set up the payroll engine: Salary Structures uses its editor. */
   engineEnabled?: boolean;
   employees: Employee[];
@@ -88,7 +101,10 @@ function statusBadge(status: string) {
 }
 
 export function PayrollClient({
-  isAdmin,
+  canManagePayroll,
+  canManageAccess = false,
+  settingsConfig = null,
+  razorpayxCredentials = null,
   engineEnabled = false,
   employees,
   salaryStructures,
@@ -103,9 +119,7 @@ export function PayrollClient({
   lateFlagsByMonth = {},
 }: Props) {
   const router = useRouter();
-  const tabs = isAdmin
-    ? ["Salary Structures", "Payroll Runs", "My Payslips", "My Compensation"]
-    : ["My Compensation", "My Payslips"];
+  const tabs = payrollTabs(canManagePayroll);
   const [activeTab, setActiveTab] = useState(tabs[0]);
 
   // Dialogs
@@ -225,13 +239,13 @@ export function PayrollClient({
             Salary structures, monthly runs, and payslips.
           </p>
         </div>
-        {isAdmin && activeTab === "Salary Structures" && !engineEnabled && (
+        {canManagePayroll && activeTab === "Salary Structures" && !engineEnabled && (
           <Button onClick={() => setSalaryDialog({ open: true })}>
             <Plus className="h-4 w-4 mr-2" />
             Configure Salary
           </Button>
         )}
-        {isAdmin && activeTab === "Payroll Runs" && (
+        {canManagePayroll && activeTab === "Payroll Runs" && (
           <Button onClick={() => setRunDialog(true)}>
             <Plus className="h-4 w-4 mr-2" />
             New Run
@@ -240,7 +254,7 @@ export function PayrollClient({
       </div>
 
       {/* Alert: unconfigured employees */}
-      {isAdmin && !engineEnabled && unconfiguredCount > 0 && activeTab === "Salary Structures" && (
+      {canManagePayroll && !engineEnabled && unconfiguredCount > 0 && activeTab === "Salary Structures" && (
         <button
           type="button"
           onClick={() => setSalaryDialog({ open: true })}
@@ -607,6 +621,19 @@ export function PayrollClient({
               </div>
             ))
           )}
+        </div>
+      )}
+
+      {/* ─── Settings Tab ─── */}
+      {activeTab === "Settings" && canManagePayroll && settingsConfig && (
+        <div className="space-y-4">
+          <PayrollSection
+            activeConfig={settingsConfig.active}
+            history={settingsConfig.history}
+            razorpayxCredentials={razorpayxCredentials}
+            showRazorpayX={canManageAccess}
+          />
+          {canManageAccess && <PayrollAdminsCard employees={employees} />}
         </div>
       )}
 

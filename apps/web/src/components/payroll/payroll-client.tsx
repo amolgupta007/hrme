@@ -625,7 +625,7 @@ export function PayrollClient({
                         {runNotes[run.id].warnings.map((w) => <p key={w} className="text-amber-700 dark:text-amber-400">{w}</p>)}
                       </div>
                     )}
-                    {razorpayxConnected && (run.status === "processed" || run.status === "paid" || run.status === "disbursing" || run.status === "disbursement_failed") && (
+                    {razorpayxConnected && canManageAccess && (run.status === "processed" || run.status === "paid" || run.status === "disbursing" || run.status === "disbursement_failed") && (
                       <div className="border-t border-border p-5">
                         <h3 className="text-sm font-semibold mb-3">Disbursement (RazorpayX)</h3>
                         <DisbursementTab runId={run.id} />

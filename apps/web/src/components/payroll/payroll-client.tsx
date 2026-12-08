@@ -76,6 +76,10 @@ interface Props {
   currentEmployeeName: string;
   activeConfigCreatedAt?: string | null;
   razorpayxConnected?: boolean;
+  /** The viewer's own employee id (to spot their own row). */
+  viewerEmployeeId?: string | null;
+  /** The viewer manages payroll via a grant, not as owner/admin: self-pay guarded. */
+  isPayrollAdminOnly?: boolean;
   lateFlagsByMonth?: Record<
     string,
     Array<{ employee_id: string; late_days_count: number; status: "flagged" | "overridden" }>
@@ -116,6 +120,8 @@ export function PayrollClient({
   currentEmployeeName,
   activeConfigCreatedAt,
   razorpayxConnected = false,
+  viewerEmployeeId = null,
+  isPayrollAdminOnly = false,
   lateFlagsByMonth = {},
 }: Props) {
   const router = useRouter();
@@ -438,7 +444,11 @@ export function PayrollClient({
                         </Button>
                       )}
                       {run.status === "processed" && (
-                        razorpayxConnected ? (
+                        razorpayxConnected && !canManageAccess ? (
+                          <span className="text-xs text-muted-foreground">
+                            Payouts are sent by an owner or admin.
+                          </span>
+                        ) : razorpayxConnected ? (
                           <PayNowButton runId={run.id} />
                         ) : (
                           <Button
@@ -511,6 +521,9 @@ export function PayrollClient({
                             const lateFlag = (lateFlagsByMonth[run.month] ?? []).find(
                               (f) => f.employee_id === entry.employee_id
                             );
+                            // A Payroll Admin can't change their own pay (server-enforced too).
+                            const ownPayLocked =
+                              isPayrollAdminOnly && viewerEmployeeId != null && entry.employee_id === viewerEmployeeId;
                             return (
                             <tr key={entry.id} className="hover:bg-muted/20">
                               <td className="px-4 py-2.5">
@@ -526,6 +539,7 @@ export function PayrollClient({
                                       lateDays={lateFlag.late_days_count}
                                       status={lateFlag.status}
                                       onOverridden={() => router.refresh()}
+                                      readOnly={ownPayLocked}
                                     />
                                   </div>
                                 )}
@@ -537,6 +551,7 @@ export function PayrollClient({
                                       penaltyDays={entry.late_penalty_days}
                                       amount={entry.late_penalty_deduction}
                                       onWaived={() => router.refresh()}
+                                      readOnly={ownPayLocked}
                                     />
                                   </div>
                                 )}
@@ -625,14 +640,21 @@ export function PayrollClient({
       )}
 
       {/* ─── Settings Tab ─── */}
-      {activeTab === "Settings" && canManagePayroll && settingsConfig && (
+      {activeTab === "Settings" && canManagePayroll && (
         <div className="space-y-4">
-          <PayrollSection
-            activeConfig={settingsConfig.active}
-            history={settingsConfig.history}
-            razorpayxCredentials={razorpayxCredentials}
-            showRazorpayX={canManageAccess}
-          />
+          {settingsConfig ? (
+            <PayrollSection
+              activeConfig={settingsConfig.active}
+              history={settingsConfig.history}
+              razorpayxCredentials={razorpayxCredentials}
+              showRazorpayX={canManageAccess}
+              showSettingsLink={false}
+            />
+          ) : (
+            <p className="rounded-xl border border-dashed border-border p-6 text-sm text-muted-foreground">
+              Couldn&apos;t load payroll settings. Refresh to try again.
+            </p>
+          )}
           {canManageAccess && <PayrollAdminsCard employees={employees} />}
         </div>
       )}

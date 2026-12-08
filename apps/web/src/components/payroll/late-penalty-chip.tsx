@@ -17,18 +17,39 @@ export function LatePenaltyChip({
   penaltyDays,
   amount,
   onWaived,
+  readOnly = false,
 }: {
   employeeId: string;
   month: string;
   penaltyDays: number;
   amount: number;
   onWaived?: () => void;
+  /** Show the penalty without the Waive action (a Payroll Admin's own row). */
+  readOnly?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const [reason, setReason] = useState("");
   const [busy, setBusy] = useState(false);
 
   if (amount <= 0) return null;
+
+  const label = (
+    <>
+      <MinusCircle className="h-3 w-3" /> Late penalty · {penaltyDays} day
+      {penaltyDays === 1 ? "" : "s"} ({formatCurrency(amount)})
+    </>
+  );
+
+  if (readOnly) {
+    return (
+      <span
+        className="inline-flex items-center gap-1 rounded-full bg-orange-100 px-2 py-0.5 text-xs text-orange-800"
+        title="You can't change your own pay. Ask an owner or admin."
+      >
+        {label}
+      </span>
+    );
+  }
 
   async function doWaive() {
     if (!reason.trim()) return toast.error("Reason required");
@@ -49,8 +70,7 @@ export function LatePenaltyChip({
         className="inline-flex items-center gap-1 rounded-full bg-orange-100 px-2 py-0.5 text-xs text-orange-800"
         title="Waive late penalty"
       >
-        <MinusCircle className="h-3 w-3" /> Late penalty · {penaltyDays} day
-        {penaltyDays === 1 ? "" : "s"} ({formatCurrency(amount)})
+        {label}
       </button>
       {open && (
         <div

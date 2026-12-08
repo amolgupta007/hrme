@@ -349,8 +349,11 @@ Employees support TWO reporting managers (`employees.reporting_manager_2_id`, mi
 | createAnnouncement, updateAnnouncement, deleteAnnouncement, pinAnnouncement | admin |
 | updateGrievanceStatus, getGrievanceStats, listGrievances (all) | admin |
 | requestLeave (for someone else) | self always; manager for direct reports; admin for anyone (org-membership of target verified) |
+| All payroll actions + `/api/payroll/*` + `/api/reports/payroll` (except RazorpayX/disbursement, OT push, contractor pay) | admin **or Payroll Admin** (`requirePayrollManager`, `src/lib/auth/require-payroll.ts`) |
 
 **RBAC hardening (2026-07-16/17, commits `a5705fa`..`078224c`):** `/dashboard/settings` redirects non-admins before fetching anything (matches sidebar `requiredRole: "admin"`); `getOrgProfile` is admin-only; `bootstrapDefaultShiftIfMissing` is no longer exported from the `"use server"` file (was a browser-callable cross-tenant write); reporting-manager dropdowns list only manager/admin/owner roles; **`updateEmployee` preserves `role='owner'` on the target row** — the edit dialog has no Owner option and previously demoted any edited owner to admin (de-owned 4 live orgs before being caught; all restored). Ownership changes only via the Transfer Ownership flow. Employee/Directory search is null-safe on `email` (phone-only staff crashed both pages).
+
+**Payroll access (`employees.payroll_access`, shipped 2026-12-08, migration 127):** nullable `'manage'|'view'` grant, independent of `role` (UserRole/ROLE_HIERARCHY unchanged). Owner/admin always have payroll manage; `'view'` = no write access (Phase 2). Needs the `payroll` plan feature. Only owner/admin grant/revoke. See "Payroll Admin" below.
 
 ### Transfer ownership (shipped 2026-06-19)
 - **`ownership_transfers` table** added by migration `069_ownership_transfers.sql`. Columns: `org_id`, `from_employee_id`, `to_email`, `to_phone`, `to_employee_id`, `token` (UNIQUE), `status` (`pending`/`accepted`/`cancelled`/`expired`), `expires_at` (14 days), `created_placeholder` (bool — true when initiate created a brand-new placeholder employee row; gates cleanup). Partial UNIQUE index on `(org_id) WHERE status = 'pending'` enforces one pending transfer per org. Migration **applied to live DB 2026-06-19** (version `20260619104834`).
@@ -899,6 +902,18 @@ Clause-based offer-letter / NDA / policy templates → issue to many employees w
 - **Acknowledgement flow** copies `signAgreement` (`contractor-agreements.ts`): `randomBytes(32).base64url` token, 30-day lazy-expire, IP/UA from `next/headers`. Fixed statement (`acknowledgement.ts`) frozen per signed record. Actions in `src/actions/documents-templating.ts` (public: `getIssuedDocumentForAck`/`acknowledgeIssuedDocument`/`declineIssuedDocument`).
 - **Migrations 095-098 applied to live HRme DB** via MCP: 095 templates/clauses/library/variables, 096 issued_documents, 097 signed_records (append-only, no UPDATE/DELETE policy), 098 seeds 11 Indian-context system clauses. 3 help articles + 5 route-registry entries added (help-loader count 56→59).
 - **v1 limits:** typed-ack only (no certified eSign); employees scoped to the active org (only the issuing *entity* varies across a group); never manually e2e'd in browser. `npm run build` green, `tests/documents/*` + assistant integrity green.
+
+## Payroll Admin (shipped 2026-12-08, branch `claude/focused-thompson-l6sc9z`)
+
+An accountant/payroll person gets full payroll access without being an admin. Spec: `docs/prds/payroll-admin-role.md`. Plan: `docs/superpowers/plans/2026-12-07-payroll-admin-phase1.md`.
+
+- **Guard:** one module, `src/lib/auth/require-payroll.ts` (`requirePayrollManager`). Payroll action files + payroll API routes must not call `isAdmin(`; `tests/payroll/payroll-admin-integrity.test.ts` enforces it. `canViewPayslip`'s viewer field is `canViewAll`.
+- **Grant UI:** Payroll → Settings → "Payroll Admins" card (owner/admin only), plus a "Payroll access" select in the employee edit dialog.
+- **Self-pay guard:** a Payroll Admin can't change their own structure, revision, entry or line items ("You can't change your own pay. Ask an owner or admin.").
+- **Audit:** `payroll_audit_log` entity `payroll_access`, action `update`, field `payroll_access`, reason `granted|revoked`. Migration 128 widened the entity CHECK (the original names violated the CHECKs). A failed audit write rolls the grant back; grant updates are conditional on the previous value.
+- **Phase 1 limits:** no RazorpayX / Pay Now / disbursement, OT push or contractor pay for Payroll Admins (still owner/admin); they mark runs paid manually. No payroll emails or dashboard card.
+- **Migrations 127 + 128 applied to live HRme 2026-12-08** — apply before deploying code.
+- After merge run `npm run embed:help` (new article `payroll_admin_access`).
 
 ## Payroll Module (`/dashboard/payroll`) — Business+
 

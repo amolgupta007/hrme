@@ -136,10 +136,9 @@ internal → closed → open → production in the Console.
 
 ## 6. Known gaps to close before a public launch
 
-- **Adaptive icon artwork.** `assets/images/android-icon-*.png` are still the
-  Expo template. The background colour is now brand teal, but the foreground is
-  not a JambaHR mark. Needs a designed 432×432 foreground with the logo inside
-  the safe circle — deliberately not faked here.
+- ~~**Adaptive icon artwork.**~~ Done 2026-12-08: the JambaHR bear on charcoal,
+  foreground inside the safe circle, plus a monochrome layer for themed icons.
+  See `06-store-listing.md` §4.
 - **Feature graphic** (1024×500) and phone screenshots are required by Play and
   do not exist yet.
 - **Device testing on a low-RAM handset.** This is the real Indian SMB workforce

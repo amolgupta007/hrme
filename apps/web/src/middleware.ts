@@ -30,6 +30,8 @@ const isPublicRoute = createRouteMatcher([
   // without installing the app or signing in — even though the app has an
   // in-app path.
   "/account-deletion",
+  // The store listings' Support URL — must be readable without signing in.
+  "/support",
 ]);
 
 const isSuperadminPublic = createRouteMatcher([

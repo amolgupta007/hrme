@@ -6,7 +6,8 @@ be automated from here.
 
 Companion docs: `01-app-review-notes.md` (paste into App Store Connect),
 `02-privacy-labels.md` (both stores' privacy forms),
-`03-dpdp-and-privacy-copy.md` (policy text + the claims it commits you to).
+`03-dpdp-and-privacy-copy.md` (policy text + the claims it commits you to),
+`06-store-listing.md` (listing text, URLs, icons, screenshot plan).
 
 ---
 
@@ -34,7 +35,8 @@ Companion docs: `01-app-review-notes.md` (paste into App Store Connect),
 
 - [you] App Store Connect app record does not exist yet.
 - [you] Demo tenant + demo mailbox for App Review.
-- [you] Screenshots, icon, description, keywords, support URL.
+- [you] Screenshots. (Icon, description, keywords and the support URL are
+  ready — see `06-store-listing.md`.)
 - [you] Privacy policy updated with the mobile section.
 - [you] Grievance Officer named (DPDP).
 - [you] EAS `production` environment in the EAS env store (see §2 — a

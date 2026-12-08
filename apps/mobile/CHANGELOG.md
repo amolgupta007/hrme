@@ -40,6 +40,10 @@ Release policy (PRD-05 §1):
   **Precise**. Only a coarse derivative is retained, and the listing says so.
 
 ### Changed
+- **App icon and launch screen are now JambaHR's.** Until now the build used the
+  Expo template icon (the blue chevron) on iOS and Android and the Expo logo on
+  the launch screen. Now the JambaHR bear on charcoal, with an Android themed
+  (monochrome) icon. *(native — needs a store build)*
 - `runtimeVersion` now follows the `appVersion` policy, so an OTA update can
   only ever reach builds with matching native code.
 - `expo-updates` is installed and `updates.url` is set, so EAS Update (OTA) is
@@ -50,8 +54,7 @@ Release policy (PRD-05 §1):
   otherwise pull in.
 - Android builds — `preview` produces a sideloadable APK, `production` an AAB.
 - Adaptive-icon and splash backgrounds moved from the Expo template blue to
-  brand colours. *(The adaptive-icon foreground artwork is still the Expo
-  template — see `docs/mobile-release/04-play-console.md` §6.)*
+  brand colours.
 - Status bar pinned to dark icons: Android 16 makes edge-to-edge mandatory, so
   content now draws under the system bars.
 

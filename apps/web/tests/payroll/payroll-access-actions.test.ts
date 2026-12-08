@@ -4,7 +4,27 @@ import { createFakeSupabase, type FakeDb } from "../helpers/fake-supabase";
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 
 let db: FakeDb;
-vi.mock("@/lib/supabase/server", () => ({ createAdminSupabase: () => createFakeSupabase(db) }));
+// Mimic PostgREST: `.eq(col, null)` serialises to eq.null and never matches SQL NULL.
+// `noMatchEmployeeUpdates` simulates a concurrent change (employees update hits no row).
+let noMatchEmployeeUpdates = false;
+vi.mock("@/lib/supabase/server", () => ({
+  createAdminSupabase: () => {
+    const sb: any = createFakeSupabase(db);
+    const from = sb.from.bind(sb);
+    sb.from = (table: string) => {
+      const b: any = from(table);
+      const eq = b.eq.bind(b);
+      b.eq = (c: string, v: any) => eq(c, v === null ? "__eq.null__" : v);
+      const update = b.update.bind(b);
+      b.update = (p: any) => {
+        const r = update(p);
+        return noMatchEmployeeUpdates && table === "employees" ? eq("id", "__none__") : r;
+      };
+      return b;
+    };
+    return sb;
+  },
+}));
 
 let currentUser: any;
 vi.mock("@/lib/current-user", () => ({
@@ -30,6 +50,7 @@ const snapshot = () => JSON.stringify(db);
 beforeEach(() => {
   vi.clearAllMocks();
   failAudit = false;
+  noMatchEmployeeUpdates = false;
   currentUser = { orgId: ORG, employeeId: ADMIN, role: "admin", plan: "business", clerkUserId: "c" };
   db = {
     employees: [
@@ -114,6 +135,15 @@ describe("setPayrollAccess", () => {
     const t = db.employees.find((e: any) => e.id === "e-term"); t.status = "active";
     expect(await setPayrollAccess("e-term", "manage")).toMatchObject({ success: false });
     expect(db.employees.find((e: any) => e.id === "e-term").payroll_access).toBeNull();
+  });
+
+  it("zero-row conditional update -> changed meanwhile, no audit", async () => {
+    noMatchEmployeeUpdates = true;
+    const before = snapshot();
+    expect(await setPayrollAccess(T1, "manage")).toEqual({
+      success: false, error: "Payroll access changed meanwhile — refresh and try again",
+    });
+    expect(snapshot()).toBe(before);
   });
 
   it("rejects an unsupported value with no write", async () => {

@@ -32,6 +32,10 @@ async function adminGuard() {
   return { ok: true as const, user };
 }
 
+// PostgREST `eq.null` never matches SQL NULL, so null needs `.is`. One helper for the guard AND the rollback.
+const whereAccessIs = (q: any, value: string | null) =>
+  value === null ? q.is("payroll_access", null) : q.eq("payroll_access", value);
+
 const fullName = (r: any) => `${r.first_name ?? ""} ${r.last_name ?? ""}`.trim();
 
 export async function listPayrollAdmins(): Promise<ActionResult<PayrollAdminRow[]>> {
@@ -98,8 +102,7 @@ export async function setPayrollAccess(employeeId: string, access: "manage" | nu
   const prevAt: string | null = t.payroll_access_granted_at ?? null;
 
   // Conditional on the value we judged, so a concurrent change can't be overwritten or double-audited.
-  const guarded = (q: any) => (previous === null ? q.is("payroll_access", null) : q.eq("payroll_access", previous));
-  const { data: hit, error: upErr } = await guarded(
+  const { data: hit, error: upErr } = await whereAccessIs(
     sb
       .from("employees")
       .update({
@@ -109,6 +112,7 @@ export async function setPayrollAccess(employeeId: string, access: "manage" | nu
       })
       .eq("id", employeeId)
       .eq("org_id", user.orgId),
+    previous,
   ).select("id");
   if (upErr) return { success: false, error: upErr.message };
   if (!hit || hit.length === 0) {
@@ -128,15 +132,18 @@ export async function setPayrollAccess(employeeId: string, access: "manage" | nu
   ]);
   if (auditErr) {
     // Compensate: an unaudited grant must not stay applied.
-    const rb = await sb
-      .from("employees")
-      .update({ payroll_access: previous, payroll_access_granted_by: prevBy, payroll_access_granted_at: prevAt })
-      .eq("id", employeeId)
-      .eq("org_id", user.orgId)
-      .eq("payroll_access", access as any);
+    const rb = await whereAccessIs(
+      sb
+        .from("employees")
+        .update({ payroll_access: previous, payroll_access_granted_by: prevBy, payroll_access_granted_at: prevAt })
+        .eq("id", employeeId)
+        .eq("org_id", user.orgId),
+      access,
+    ).select("id");
+    const restored = !rb.error && Array.isArray(rb.data) && rb.data.length > 0;
     return {
       success: false,
-      error: rb.error ? `${auditErr} (rollback also failed — check payroll access for this employee)` : auditErr,
+      error: restored ? auditErr : `${auditErr} (rollback also failed — check payroll access for this employee)`,
     };
   }
 

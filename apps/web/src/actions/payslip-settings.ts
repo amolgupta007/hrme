@@ -9,7 +9,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { createAdminSupabase } from "@/lib/supabase/server";
-import { requirePayrollManager, requirePayrollViewer, selfPayBlocked } from "@/lib/auth/require-payroll";
+import { requirePayrollManager, requirePayrollViewer } from "@/lib/auth/require-payroll";
 import { writePayrollAudit } from "@/lib/payroll/engine-config";
 import { loadOrgLogo, type PayslipSettings } from "@/lib/payroll/payslip-data";
 import type { ActionResult } from "@/types";

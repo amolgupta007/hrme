@@ -11,7 +11,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { createAdminSupabase } from "@/lib/supabase/server";
-import { requirePayrollManager, requirePayrollViewer, selfPayBlocked } from "@/lib/auth/require-payroll";
+import { requirePayrollManager, requirePayrollViewer } from "@/lib/auth/require-payroll";
 import {
   currentPayMonthIST,
   defaultComponents,

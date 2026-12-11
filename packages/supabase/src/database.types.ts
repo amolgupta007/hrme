@@ -304,6 +304,7 @@ export type Database = {
           ack_required: boolean
           ack_version: number
           archived_at: string | null
+          archived_by: string | null
           audience_type: string
           body: string
           category: string
@@ -321,6 +322,7 @@ export type Database = {
           ack_required?: boolean
           ack_version?: number
           archived_at?: string | null
+          archived_by?: string | null
           audience_type?: string
           body: string
           category?: string
@@ -338,6 +340,7 @@ export type Database = {
           ack_required?: boolean
           ack_version?: number
           archived_at?: string | null
+          archived_by?: string | null
           audience_type?: string
           body?: string
           category?: string

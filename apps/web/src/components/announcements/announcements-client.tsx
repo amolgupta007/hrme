@@ -12,7 +12,8 @@ import { DestructiveDialog } from "@/components/ui/destructive-dialog";
 import { AnnouncementCard } from "@/components/announcements/announcement-card";
 import { ComposerDialog } from "@/components/announcements/composer-dialog";
 import { AcknowledgeDialog } from "@/components/announcements/acknowledge-dialog";
-import { deleteAnnouncement, togglePin, type Announcement } from "@/actions/announcements";
+import { deleteAnnouncement, togglePin, type Announcement, type ArchivedAnnouncement } from "@/actions/announcements";
+import { ArchivedAnnouncementsPanel } from "@/components/announcements/archived-panel";
 import { ANNOUNCEMENT_CATEGORIES, CATEGORY_META, announcementAnchor } from "@/lib/announcements/categories";
 import type { UserRole } from "@/types";
 import { hasPermission } from "@/types";
@@ -22,11 +23,13 @@ interface AnnouncementsClientProps {
   role: UserRole;
   /** Set when the list failed to load — rendered as an error, never as "empty". */
   loadError?: string | null;
+  /** Owner/admin only: archived announcements, restorable. Empty for everyone else. */
+  archived?: ArchivedAnnouncement[];
 }
 
 type View = "all" | "needs_ack" | "pinned";
 
-export function AnnouncementsClient({ announcements, role, loadError }: AnnouncementsClientProps) {
+export function AnnouncementsClient({ announcements, role, loadError, archived = [] }: AnnouncementsClientProps) {
   const router = useRouter();
   const canManage = hasPermission(role, "admin");
 
@@ -232,6 +235,8 @@ export function AnnouncementsClient({ announcements, role, loadError }: Announce
         </div>
       )}
 
+      {canManage && <ArchivedAnnouncementsPanel archived={archived} />}
+
       {canManage && (
         <ComposerDialog
           open={composerOpen}
@@ -255,7 +260,7 @@ export function AnnouncementsClient({ announcements, role, loadError }: Announce
         title={deletingHasAcks ? "Archive announcement?" : "Delete announcement?"}
         description={
           deletingHasAcks
-            ? "People have already acknowledged this announcement, so it will be archived instead of deleted: it disappears for everyone, but the acknowledgement records are kept for your audit trail."
+            ? "People have already acknowledged this announcement, so it will be archived instead of deleted: it disappears for everyone, but the acknowledgement records are kept. You can restore it from “Archived announcements” at the bottom of this page."
             : `“${deleting?.title ?? ""}” will be permanently removed for everyone.`
         }
         confirmLabel={deletingHasAcks ? "Archive" : "Delete"}

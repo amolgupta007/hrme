@@ -627,7 +627,7 @@ export async function deleteAnnouncement(id: string): Promise<ActionResult<{ arc
   if ((count ?? 0) > 0) {
     const { error } = await supabase
       .from("announcements")
-      .update({ archived_at: new Date().toISOString(), is_pinned: false } as any)
+      .update({ archived_at: new Date().toISOString(), archived_by: user.employeeId ?? null, is_pinned: false } as any)
       .eq("id", id)
       .eq("org_id", user.orgId);
     if (error) return { success: false, error: error.message };
@@ -639,6 +639,95 @@ export async function deleteAnnouncement(id: string): Promise<ActionResult<{ arc
   if (error) return { success: false, error: error.message };
   revalidateAnnouncementSurfaces();
   return { success: true, data: { archived: false } };
+}
+
+export type ArchivedAnnouncement = {
+  id: string;
+  title: string;
+  category: string | null;
+  created_at: string;
+  created_by_name: string | null;
+  archived_at: string;
+  /** Null for announcements archived before migration 129 recorded it. */
+  archived_by_name: string | null;
+  ack_required: boolean;
+  /** People who acknowledged any version — kept when it was archived. */
+  acknowledged_count: number;
+};
+
+/** Owner/admin: announcements archived by Delete (they had acknowledgements), newest first. */
+export async function listArchivedAnnouncements(): Promise<ActionResult<ArchivedAnnouncement[]>> {
+  const user = await getCurrentUser();
+  if (!user) return { success: false, error: "Not authenticated" };
+  if (!isAdmin(user.role)) return { success: false, error: "Unauthorized" };
+
+  const supabase = createAdminSupabase();
+  const { data, error } = await supabase
+    .from("announcements")
+    .select("id, title, category, created_at, created_by, archived_at, archived_by, ack_required")
+    .eq("org_id", user.orgId)
+    .not("archived_at", "is", null)
+    .order("archived_at", { ascending: false });
+  if (error) return { success: false, error: error.message };
+
+  const rows = (data ?? []) as Array<{
+    id: string; title: string; category: string | null; created_at: string; created_by: string | null;
+    archived_at: string; archived_by: string | null; ack_required: boolean;
+  }>;
+  if (rows.length === 0) return { success: true, data: [] };
+
+  const people = [...new Set(rows.flatMap((r) => [r.created_by, r.archived_by]).filter(Boolean) as string[])];
+  const [{ data: emps }, { data: acks }] = await Promise.all([
+    people.length
+      ? supabase.from("employees").select("id, first_name, last_name").eq("org_id", user.orgId).in("id", people)
+      : Promise.resolve({ data: [] as any[] }),
+    supabase
+      .from("announcement_acknowledgements")
+      .select("announcement_id, employee_id")
+      .eq("org_id", user.orgId)
+      .in("announcement_id", rows.map((r) => r.id)),
+  ]);
+  const nameOf = new Map(((emps ?? []) as any[]).map((e) => [e.id as string, fullName(e)]));
+  const ackers = new Map<string, Set<string>>();
+  for (const k of (acks ?? []) as Array<{ announcement_id: string; employee_id: string }>) {
+    if (!ackers.has(k.announcement_id)) ackers.set(k.announcement_id, new Set());
+    ackers.get(k.announcement_id)!.add(k.employee_id);
+  }
+
+  return {
+    success: true,
+    data: rows.map((r) => ({
+      id: r.id,
+      title: r.title,
+      category: r.category,
+      created_at: r.created_at,
+      created_by_name: r.created_by ? nameOf.get(r.created_by) ?? null : null,
+      archived_at: r.archived_at,
+      archived_by_name: r.archived_by ? nameOf.get(r.archived_by) ?? null : null,
+      ack_required: !!r.ack_required,
+      acknowledged_count: ackers.get(r.id)?.size ?? 0,
+    })),
+  };
+}
+
+/** Owner/admin: bring an archived announcement back, acknowledgements and all. */
+export async function restoreAnnouncement(id: string): Promise<ActionResult<void>> {
+  const user = await getCurrentUser();
+  if (!user) return { success: false, error: "Not authenticated" };
+  if (!isAdmin(user.role)) return { success: false, error: "Only admins can restore announcements" };
+
+  const supabase = createAdminSupabase();
+  const { data, error } = await supabase
+    .from("announcements")
+    .update({ archived_at: null, archived_by: null } as any)
+    .eq("id", id)
+    .eq("org_id", user.orgId)
+    .not("archived_at", "is", null)
+    .select("id");
+  if (error) return { success: false, error: error.message };
+  if (!data || data.length === 0) return { success: false, error: "Announcement not found or not archived" };
+  revalidateAnnouncementSurfaces();
+  return { success: true, data: undefined };
 }
 
 export async function togglePin(id: string, pinned: boolean): Promise<ActionResult<void>> {

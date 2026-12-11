@@ -48,6 +48,8 @@ import {
   getAnnouncementAckStatus,
   addLateJoiners,
   remindAnnouncementAck,
+  listArchivedAnnouncements,
+  restoreAnnouncement,
 } from "../../src/actions/announcements";
 
 const emp = (id: string, org_id: string, department_id: string | null, extra: object = {}) => ({
@@ -359,7 +361,64 @@ describe("delete", () => {
     asUser(ORG_A, ADMIN_A, "admin");
     expect(await deleteAnnouncement(id)).toEqual({ success: true, data: { archived: true } });
     expect(db.announcements[0].archived_at).toBeTruthy();
+    expect(db.announcements[0].archived_by).toBe(ADMIN_A);
     expect((await listAnnouncements() as any).data).toHaveLength(0);
+  });
+});
+
+describe("archived announcements", () => {
+  async function archivedOne() {
+    const id = await publishAckRequired();
+    asUser(ORG_A, EMP_A1, "employee");
+    await acknowledgeAnnouncement(id);
+    asUser(ORG_A, ADMIN_A, "admin");
+    await deleteAnnouncement(id);
+    return id;
+  }
+
+  it("lists them for admins, with who archived and how many acknowledged", async () => {
+    const id = await archivedOne();
+    const res = (await listArchivedAnnouncements()) as any;
+    expect(res.success).toBe(true);
+    expect(res.data).toHaveLength(1);
+    expect(res.data[0]).toMatchObject({ id, archived_by_name: "0001 X", acknowledged_count: 1, ack_required: true });
+    expect(res.data[0].archived_at).toBeTruthy();
+  });
+
+  it("an announcement archived before archived_by existed shows no archiver", async () => {
+    const id = await archivedOne();
+    db.announcements.find((a) => a.id === id)!.archived_by = null;
+    const res = (await listArchivedAnnouncements()) as any;
+    expect(res.data[0].archived_by_name).toBeNull();
+  });
+
+  it("restore brings it back with its acknowledgements", async () => {
+    const id = await archivedOne();
+    expect(await restoreAnnouncement(id)).toEqual({ success: true, data: undefined });
+    const row = db.announcements.find((a) => a.id === id)!;
+    expect(row.archived_at ?? null).toBeNull();
+    expect(row.archived_by ?? null).toBeNull();
+    expect(((await listAnnouncements()) as any).data.map((a: any) => a.id)).toEqual([id]);
+    expect(((await listArchivedAnnouncements()) as any).data).toEqual([]);
+    expect(db.announcement_acknowledgements).toHaveLength(1);
+  });
+
+  it("restoring something that isn't archived is an error, not a silent success", async () => {
+    const id = await publishAckRequired();
+    expect(await restoreAnnouncement(id)).toMatchObject({ success: false });
+  });
+
+  it("only admins of the same org can list or restore", async () => {
+    const id = await archivedOne();
+    asUser(ORG_A, EMP_A1, "employee");
+    expect(await listArchivedAnnouncements()).toMatchObject({ success: false, error: "Unauthorized" });
+    expect(await restoreAnnouncement(id)).toMatchObject({ success: false });
+    asUser(ORG_A, EMP_A2, "manager");
+    expect(await restoreAnnouncement(id)).toMatchObject({ success: false });
+    asUser(ORG_B, EMP_B1, "admin");
+    expect(((await listArchivedAnnouncements()) as any).data).toEqual([]);
+    expect(await restoreAnnouncement(id)).toMatchObject({ success: false });
+    expect(db.announcements.find((a) => a.id === id)!.archived_at).toBeTruthy();
   });
 });
 

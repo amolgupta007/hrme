@@ -16,4 +16,4 @@ Every announcement that requires acknowledgement has a status page showing exact
 5. If people have joined the audience since publishing, click **Add them** on the banner to ask them to acknowledge too.
 6. Click **Export CSV** to download the full list with acknowledgement times (IST).
 
-Acknowledgement records cannot be edited or deleted. Deleting an announcement that has acknowledgements archives it instead, so the audit trail is kept. Employees who leave the organisation are shown under **Left** and don't count toward the total.
+Acknowledgement records cannot be edited or deleted. Deleting an announcement that has acknowledgements archives it instead, so the audit trail is kept. Archived announcements are hidden from everyone, but admins can find them under **Archived announcements** at the bottom of the Announcements page, see who archived each one, and click **Restore** to bring it back with its acknowledgements. Employees who leave the organisation are shown under **Left** and don't count toward the total.

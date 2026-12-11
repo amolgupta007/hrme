@@ -144,6 +144,12 @@ All from `JambaHR <noreply@jambahr.com>`, reply-to support@. Delivery status per
 - Medialoop has **no departments**, so the older attendance register can't be narrowed — the employee report is the way to get one person.
 - Sample checked against Vedika's real Nov 2026 data: 14 days present, 2 absent (16 Nov; 17 Nov approved WFH with no clock-in), 9 counted lates / 111 min, CL 7 → 4 used (1 leave + 3 late deductions).
 
+## 4d. Announcements archived (2026-12-11)
+
+- Sakshi reported her earlier announcements were missing. All three (Diwali Break 7 Oct; Pataka Party save-the-date 23 Oct; Pataka Party details 29 Oct) had been **archived on 13 Nov 2026, 11:13:44–11:13:57 IST**, i.e. the Delete/Archive button pressed three times by an owner/admin. Who did it isn't recorded (no archived_by then; logs expired).
+- Nothing was lost: text, versions, 18/17/17 recipients and 17/14/12 acknowledgements were all intact. **Restored 11 Dec** (archived_at cleared) with the user's OK. Non-acknowledgers (1/3/5 people) see them as pending again.
+- Follow-up shipped: Archived announcements panel with Restore + who-archived (migration 129).
+
 ## 5. Data quality issues (open)
 
 - **Sameer Atar's first name is blank** (it read "Sameer" on 2026-10-01 morning; edited since). Re-enter in Employees → Edit.

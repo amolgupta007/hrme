@@ -1,0 +1,234 @@
+name: Mobile release
+
+# Signed mobile builds on EAS, gated by the same checks as CI.
+#
+#   Tag push  `mobile-v0.2.0`  → production build, Android + iOS, auto-submitted
+#                                (Android → Play internal track, iOS → TestFlight).
+#   Manual    Actions → Mobile release → Run workflow
+#             - profile: preview     → installable test builds (Android APK link,
+#                                      iOS ad-hoc for devices registered with
+#                                      `eas device:create`)
+#             - profile: production  → store builds (AAB / IPA), optional submit
+#             - smoke: true          → also boots an Android emulator, installs the
+#                                      preview APK and runs the Maestro smoke flow
+#
+# Signing: EAS holds the Android upload keystore and the iOS distribution
+# certificate + provisioning profiles (managed credentials). Nothing signing-
+# related lives in this repo or in GitHub secrets.
+#
+# Required repository secret: EXPO_TOKEN (expo.dev → Account settings → Access
+# tokens → a robot token on the project's account).
+#
+# One-time, before this can submit non-interactively (see
+# docs/mobile-release/06-ci-release-and-device-test.md):
+#   - Android: the FIRST AAB must be uploaded to Play Console by hand (Google
+#     refuses API uploads for an app that has never had a build), and a Google
+#     service-account key must be uploaded with `eas credentials`.
+#   - iOS: run `eas submit -p ios --profile production` once interactively, or
+#     add an App Store Connect API key with `eas credentials`, so EAS knows the
+#     ascAppId.
+#   - EAS environments `preview` and `production` must hold EXPO_PUBLIC_API_URL,
+#     EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY and EXPO_PUBLIC_SENTRY_DSN.
+
+on:
+  push:
+    tags: ["mobile-v*"]
+  workflow_dispatch:
+    inputs:
+      profile:
+        description: EAS build profile
+        type: choice
+        options: [preview, production]
+        default: preview
+      platform:
+        description: Platform
+        type: choice
+        options: [all, android, ios]
+        default: all
+      submit:
+        description: Submit to the stores after building (production only)
+        type: boolean
+        default: false
+      smoke:
+        description: Run the Maestro smoke flow on an Android emulator (preview + android/all only)
+        type: boolean
+        default: false
+
+concurrency:
+  group: mobile-release-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  gate:
+    name: Test gate
+    runs-on: ubuntu-latest
+    outputs:
+      profile: ${{ steps.plan.outputs.profile }}
+      platform: ${{ steps.plan.outputs.platform }}
+      submit: ${{ steps.plan.outputs.submit }}
+      smoke: ${{ steps.plan.outputs.smoke }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - id: plan
+        name: Resolve release plan
+        env:
+          IN_PROFILE: ${{ inputs.profile }}
+          IN_PLATFORM: ${{ inputs.platform }}
+          IN_SUBMIT: ${{ inputs.submit }}
+          IN_SMOKE: ${{ inputs.smoke }}
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = "push" ]; then
+            profile=production; platform=all; submit=true; smoke=false
+          else
+            profile="$IN_PROFILE"; platform="$IN_PLATFORM"
+            submit="$IN_SUBMIT"; smoke="$IN_SMOKE"
+            # Store submission only makes sense for store builds.
+            [ "$profile" = "production" ] || submit=false
+            # The smoke job installs the preview APK; production Android is an AAB.
+            if [ "$profile" != "preview" ] || [ "$platform" = "ios" ]; then smoke=false; fi
+          fi
+          {
+            echo "profile=$profile"
+            echo "platform=$platform"
+            echo "submit=$submit"
+            echo "smoke=$smoke"
+          } >> "$GITHUB_OUTPUT"
+          echo "### Plan: \`$profile\` · \`$platform\` · submit=$submit · smoke=$smoke" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Tag matches app.json version
+        if: github.event_name == 'push'
+        run: |
+          tag="${GITHUB_REF_NAME#mobile-v}"
+          version=$(node -p "require('./apps/mobile/app.json').expo.version")
+          if [ "$tag" != "$version" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME does not match apps/mobile/app.json expo.version ($version). Bump app.json (and CHANGELOG.md), then tag."
+            exit 1
+          fi
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - run: npx turbo lint test
+      - run: npx turbo typecheck --filter=@jambahr/shared --filter=@jambahr/supabase --filter=mobile
+      - name: Introspect Expo config
+        working-directory: apps/mobile
+        run: npx expo config --type introspect > /dev/null
+
+  build:
+    name: EAS build (${{ needs.gate.outputs.profile }} · ${{ needs.gate.outputs.platform }})
+    needs: gate
+    runs-on: ubuntu-latest
+    outputs:
+      android_apk_url: ${{ steps.build.outputs.android_apk_url }}
+    steps:
+      - name: Check EXPO_TOKEN
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+        run: |
+          if [ -z "$EXPO_TOKEN" ]; then
+            echo "::error::Repository secret EXPO_TOKEN is not set. Create a robot token at expo.dev → Account settings → Access tokens and add it under GitHub → Settings → Secrets and variables → Actions."
+            exit 1
+          fi
+
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+
+      - uses: expo/expo-github-action@v8
+        with:
+          eas-version: latest
+          token: ${{ secrets.EXPO_TOKEN }}
+
+      - id: build
+        name: Build
+        working-directory: apps/mobile
+        env:
+          PROFILE: ${{ needs.gate.outputs.profile }}
+          PLATFORM: ${{ needs.gate.outputs.platform }}
+          SUBMIT: ${{ needs.gate.outputs.submit }}
+          SMOKE: ${{ needs.gate.outputs.smoke }}
+        run: |
+          args=(build --platform "$PLATFORM" --profile "$PROFILE" --non-interactive --json)
+          [ "$SUBMIT" = "true" ] && args+=(--auto-submit)
+          # Wait for the build only when the smoke job needs the APK; otherwise
+          # hand off to EAS and don't burn runner minutes on a 15-30 min build.
+          [ "$SMOKE" = "true" ] || args+=(--no-wait)
+
+          eas "${args[@]}" > builds.json
+          cat builds.json
+
+          # The single-quoted node -e bodies below are JS, not shell.
+          # shellcheck disable=SC2016
+          {
+            echo "### EAS builds"
+            echo ""
+            echo "| Platform | Status | Build page | Artifact |"
+            echo "|---|---|---|---|"
+            node -e '
+              const builds = require("./builds.json");
+              for (const b of builds) {
+                const page = `https://expo.dev/accounts/${b.project?.ownerAccount?.name ?? "_"}/projects/${b.project?.slug ?? "jambahr-mobile"}/builds/${b.id}`;
+                const art = b.artifacts?.buildUrl ?? "pending";
+                console.log(`| ${b.platform} | ${b.status} | ${page} | ${art} |`);
+              }'
+            echo ""
+            echo "Install on a phone: open the build page on the device (Android APK installs directly; iOS preview needs the device registered via \`eas device:create\` before the build, production goes through TestFlight)."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          # shellcheck disable=SC2016
+          apk=$(node -e '
+            const b = require("./builds.json").find(x => x.platform === "ANDROID");
+            process.stdout.write(b?.artifacts?.buildUrl ?? "")')
+          echo "android_apk_url=$apk" >> "$GITHUB_OUTPUT"
+
+  smoke:
+    name: Maestro smoke (Android emulator)
+    needs: [gate, build]
+    if: needs.gate.outputs.smoke == 'true' && needs.build.outputs.android_apk_url != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Download APK
+        env:
+          APK_URL: ${{ needs.build.outputs.android_apk_url }}
+        run: curl -fsSL "$APK_URL" -o app.apk
+
+      - name: Install Maestro
+        run: |
+          curl -fsSL "https://get.maestro.mobile.dev" | bash
+          echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
+
+      - name: Run smoke flow
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          disable-animations: true
+          script: |
+            adb install -r app.apk
+            maestro test apps/mobile/.maestro/smoke-sign-in.yaml --test-output-dir maestro-out
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: maestro-smoke
+          path: maestro-out
+          if-no-files-found: ignore

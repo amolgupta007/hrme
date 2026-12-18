@@ -292,7 +292,10 @@ See `PAYROLL_AUDIT.md` for the per-finding closure log and `docs/payroll-overhau
     Clerk test code does NOT work against production), `02-privacy-labels.md` (both stores'
     privacy forms + the required-reason API table), `03-dpdp-and-privacy-copy.md` (policy text
     and the claims it commits the product to), `04-play-console.md` (the whole Android path —
-    FCM, tracks, Data Safety, and the device checks CI can't do).
+    FCM, tracks, Data Safety, and the device checks CI can't do),
+    `06-ci-release-and-device-test.md` (`.github/workflows/mobile-release.yml`: tag `mobile-v<expo.version>`
+    → gated EAS production build + auto-submit to Play internal / TestFlight; manual dispatch for
+    preview builds + optional Maestro emulator smoke; needs the `EXPO_TOKEN` repo secret).
 
 ### Mobile Phase D — Slice 2 (Leave + Payslips + Profile + 5-tab IA) — feat/mobile-d2 (2026-08-11, awaiting device pass)
 - Plan: `docs/superpowers/plans/2026-08-10-mobile-phase-d-slice2.md`. Design (hi-fi 2a/2b/2c): `docs/design/mobile/mobile-design-spec.md`.

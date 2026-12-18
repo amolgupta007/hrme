@@ -23,6 +23,9 @@ import type { MyScheduleDay } from "@/lib/attendance/schedule-resolve";
 import type { OvertimeRecord } from "@/actions/overtime";
 import type { OvertimeSettings } from "@/lib/attendance/overtime-types";
 
+// The request may still have reached the server, so the refresh shows the real state.
+const CONNECTION_LOST = "Couldn't reach the server. Check your connection, then try again.";
+
 interface Props {
   today: TodayStatus | null;
   history: AttendanceRecord[];
@@ -144,8 +147,14 @@ export function AttendanceClient({ today, history, team, employees, isManager, i
     setLoading(true);
     try {
       const result = await clockIn();
+      // A dropped connection (or a deploy mid-request) can resolve the server
+      // action with no result at all — never read .success off undefined.
+      if (!result) { toast.error(CONNECTION_LOST); router.refresh(); return; }
       if (result.success) { toast.success("Clocked in successfully"); router.refresh(); }
       else toast.error(result.error);
+    } catch {
+      toast.error(CONNECTION_LOST);
+      router.refresh();
     } finally { setLoading(false); }
   }
 
@@ -153,11 +162,15 @@ export function AttendanceClient({ today, history, team, employees, isManager, i
     setLoading(true);
     try {
       const result = await clockOut();
+      if (!result) { toast.error(CONNECTION_LOST); router.refresh(); return; }
       if (result.success) {
         const mins = result.data.total_minutes;
         toast.success(`Clocked out — ${formatDuration(mins)} logged`);
         router.refresh();
       } else toast.error(result.error);
+    } catch {
+      toast.error(CONNECTION_LOST);
+      router.refresh();
     } finally { setLoading(false); }
   }
 

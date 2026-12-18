@@ -55,7 +55,6 @@ type CodeFactor =
   | { strategy: "phone_code"; phoneNumberId: string }
   | { strategy: "email_code"; emailAddressId: string };
 
-// eslint-disable-next-line @typescript-eslint/no-require-imports
 const bear = require("../../../assets/images/bear.png");
 
 export default function SignIn() {
@@ -78,7 +77,8 @@ export default function SignIn() {
   const [keyboardOpen, setKeyboardOpen] = useState(false);
 
   // Hero entrance: the bear and the welcome line fade and rise in once.
-  const entrance = useRef(new Animated.Value(0)).current;
+  // Held in state (lazy init), not a ref, so render never reads a ref.
+  const [entrance] = useState(() => new Animated.Value(0));
   useEffect(() => {
     Animated.timing(entrance, { toValue: 1, duration: 450, useNativeDriver: true }).start();
   }, [entrance]);
@@ -526,7 +526,7 @@ function FloatingInput({
   const [focused, setFocused] = useState(false);
   const inputRef = useRef<TextInput>(null);
   const lifted = focused || value.length > 0;
-  const anim = useRef(new Animated.Value(lifted ? 1 : 0)).current;
+  const [anim] = useState(() => new Animated.Value(lifted ? 1 : 0));
 
   useEffect(() => {
     Animated.timing(anim, {

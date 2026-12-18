@@ -6,7 +6,9 @@ be automated from here.
 
 Companion docs: `01-app-review-notes.md` (paste into App Store Connect),
 `02-privacy-labels.md` (both stores' privacy forms),
-`03-dpdp-and-privacy-copy.md` (policy text + the claims it commits you to).
+`03-dpdp-and-privacy-copy.md` (policy text + the claims it commits you to),
+`06-ci-release-and-device-test.md` (the GitHub Actions release pipeline and the
+Android + iPhone device test pass).
 
 ---
 

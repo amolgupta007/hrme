@@ -11,6 +11,7 @@ import {
   View,
 } from "react-native";
 import Ionicons from "@expo/vector-icons/Ionicons";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { computeLeaveDays, type MobileLeaveBalance } from "@jambahr/shared";
 import { dateRangeLabel, daysLabel, leaveErrorCopy, useApplyLeave } from "@/lib/leave";
 import { DateRangePicker } from "@/components/leaves/date-range-picker";
@@ -35,6 +36,7 @@ export function RequestLeaveSheet({
   orgId: string | null | undefined;
   onClose: () => void;
 }) {
+  const insets = useSafeAreaInsets();
   const [policyId, setPolicyId] = useState<string | null>(null);
   const [start, setStart] = useState<string | null>(null);
   const [end, setEnd] = useState<string | null>(null);
@@ -155,7 +157,7 @@ export function RequestLeaveSheet({
               showsVerticalScrollIndicator={false}
               keyboardShouldPersistTaps="handled"
               automaticallyAdjustKeyboardInsets
-              contentContainerStyle={{ paddingBottom: 24 }}
+              contentContainerStyle={{ paddingBottom: insets.bottom + 24 }}
             >
               {/* Leave type */}
               <Text className="mb-2 mt-1 text-[11px] font-semibold uppercase tracking-wider text-ink-600">
@@ -253,10 +255,10 @@ export function RequestLeaveSheet({
 
               {/* Balance-after preview */}
               {selectedPolicy && derivedDays !== null && balanceAfter !== null ? (
-                <View className="mt-4 flex-row items-center justify-between rounded-xl bg-brand-tint px-3 py-3">
+                <View className="mt-4 rounded-xl bg-brand-tint px-4 py-3">
                   <Text className="text-[13px] text-ink-600">Balance after this request</Text>
                   <Text
-                    className={`text-[15px] font-semibold ${balanceAfter < 0 ? "text-danger-ontint" : "text-brand-pressed"}`}
+                    className={`mt-0.5 text-[15px] font-semibold ${balanceAfter < 0 ? "text-danger-ontint" : "text-brand-pressed"}`}
                   >
                     {balanceAfter} {selectedPolicy.name} {balanceAfter === 1 ? "day" : "days"}
                   </Text>

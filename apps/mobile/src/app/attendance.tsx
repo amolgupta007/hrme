@@ -84,7 +84,7 @@ export default function Attendance() {
   const data = query.data;
 
   return (
-    <SafeAreaView edges={["top"]} className="flex-1 bg-canvas">
+    <SafeAreaView edges={["bottom"]} className="flex-1 bg-canvas">
       <ScrollView
         className="flex-1"
         contentContainerClassName="px-4 pb-10 pt-2 gap-4"

@@ -1,7 +1,7 @@
 import "../../global.css";
 import { useEffect } from "react";
 import { Sentry } from "@/lib/sentry";
-import { ClerkProvider } from "@clerk/clerk-expo";
+import { ClerkProvider, useAuth } from "@clerk/clerk-expo";
 import { tokenCache } from "@clerk/clerk-expo/token-cache";
 import { Stack, useRouter } from "expo-router";
 import { StatusBar } from "expo-status-bar";
@@ -12,6 +12,34 @@ import { routeForNotificationType } from "@/lib/notifications";
 import { useAppConfig } from "@/lib/app-config";
 import { UpdateRequiredScreen } from "@/components/update-required-screen";
 import { markColdStartInteractive } from "@/lib/startup";
+import * as SplashScreen from "expo-splash-screen";
+
+// Keep the native splash (bear on brand teal) up until Clerk knows whether the
+// user is signed in. Without this the splash hid on the first JS render and
+// the (auth)/index routes rendered `null` while Clerk loaded: a blank flash.
+// Called at module scope, not awaited, as the expo-splash-screen docs advise.
+SplashScreen.preventAutoHideAsync().catch(() => {});
+SplashScreen.setOptions({ duration: 300, fade: true });
+
+/** Never leave someone staring at the splash if Clerk is slow or offline. */
+const SPLASH_FAILSAFE_MS = 5_000;
+
+function hideSplash() {
+  try {
+    SplashScreen.hide();
+  } catch {
+    // Already hidden, or not available in this runtime: nothing to do.
+  }
+}
+
+/** Hides the splash once Clerk has loaded. Renders nothing. */
+function SplashGate() {
+  const { isLoaded } = useAuth();
+  useEffect(() => {
+    if (isLoaded) hideSplash();
+  }, [isLoaded]);
+  return null;
+}
 
 /**
  * Root Stack (Slice 2 Task 5). Previously a bare `<Slot />` — promoted to a
@@ -28,7 +56,15 @@ function RootLayout() {
   // Fires once, on the first committed render of the root navigator.
   useEffect(() => {
     markColdStartInteractive();
+    const failsafe = setTimeout(hideSplash, SPLASH_FAILSAFE_MS);
+    return () => clearTimeout(failsafe);
   }, []);
+
+  // The update-required screen renders outside Clerk, so SplashGate never
+  // mounts there: hide the splash directly.
+  useEffect(() => {
+    if (blocked) hideSplash();
+  }, [blocked]);
 
   // Push-tap routing (D3 Stage D). Reads the notification's `data.type`
   // (set by notify() in apps/web/src/lib/mobile/notify.ts) and deep-links.
@@ -69,6 +105,7 @@ function RootLayout() {
           app is pinned to a light appearance, so the icons must be dark or they
           vanish against our light surfaces. Revisit when dark mode ships. */}
       <StatusBar style="dark" />
+      <SplashGate />
       <QueryProvider>
         <SessionProvider>
           <Stack

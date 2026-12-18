@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Pressable, RefreshControl, ScrollView, Switch, Text, View } from "react-native";
 import { Image } from "expo-image";
 import Ionicons from "@expo/vector-icons/Ionicons";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { MobileProfile, MobileProfileAddress } from "@jambahr/shared";
 import { useSession } from "@/lib/session";
 import { useMobileQuery } from "@/lib/query";
@@ -41,6 +42,7 @@ export function ProfileScreen() {
   const { me } = useSession();
   const orgId = me?.orgId ?? null;
   const [editOpen, setEditOpen] = useState(false);
+  const insets = useSafeAreaInsets();
 
   const query = useMobileQuery<MobileProfile>(
     profileQueryKey(orgId),
@@ -55,7 +57,8 @@ export function ProfileScreen() {
     <>
       <ScrollView
         className="flex-1 bg-canvas"
-        contentContainerClassName="px-4 pb-10 pt-4 gap-4"
+        contentContainerClassName="px-4 pt-4 gap-4"
+        contentContainerStyle={{ paddingBottom: insets.bottom + 40 }}
         showsVerticalScrollIndicator={false}
         refreshControl={
           <RefreshControl refreshing={query.isRefetching} onRefresh={() => query.refetch()} />
@@ -218,7 +221,12 @@ function InfoRow({
         {masked && value ? (
           <Ionicons name="lock-closed" size={12} color="#6A727E" style={{ marginRight: 4 }} />
         ) : null}
-        <Text className="text-right text-[15px] font-medium text-ink-900" numberOfLines={2}>
+        <Text
+          className="text-right text-[15px] font-medium text-ink-900"
+          numberOfLines={1}
+          adjustsFontSizeToFit
+          minimumFontScale={0.8}
+        >
           {value ?? "—"}
         </Text>
       </View>

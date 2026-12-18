@@ -1,5 +1,6 @@
 import { RefreshControl, ScrollView, Text, View } from "react-native";
 import Ionicons from "@expo/vector-icons/Ionicons";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { MobilePayslipDetail } from "@jambahr/shared";
 import { useSession } from "@/lib/session";
 import { useMobileQuery } from "@/lib/query";
@@ -29,6 +30,7 @@ function categoryLabel(category: string): string {
  * 404s. No PDF in v1 (D3).
  */
 export function PayslipDetailScreen({ entryId }: { entryId: string }) {
+  const insets = useSafeAreaInsets();
   const { me } = useSession();
   const orgId = me?.orgId ?? null;
 
@@ -43,7 +45,8 @@ export function PayslipDetailScreen({ entryId }: { entryId: string }) {
   return (
     <ScrollView
       className="flex-1 bg-canvas"
-      contentContainerClassName="px-4 pb-10 pt-3 gap-4"
+      contentContainerClassName="px-4 pt-3 gap-4"
+      contentContainerStyle={{ paddingBottom: insets.bottom + 40 }}
       showsVerticalScrollIndicator={false}
       refreshControl={
         <RefreshControl refreshing={query.isRefetching} onRefresh={() => query.refetch()} />

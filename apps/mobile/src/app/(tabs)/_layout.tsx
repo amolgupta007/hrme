@@ -38,7 +38,9 @@ export default function TabsLayout() {
       screenOptions={{
         tabBarActiveTintColor: palette.light.primary,
         tabBarInactiveTintColor: palette.light.mutedForeground,
-        headerTitleStyle: { fontWeight: "600" },
+        // Every tab screen renders its own large title inside a top SafeAreaView,
+        // so the navigator header would show the title twice with a gap between.
+        headerShown: false,
       }}
     >
       <Tabs.Screen

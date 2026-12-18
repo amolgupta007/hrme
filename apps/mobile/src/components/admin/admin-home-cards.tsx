@@ -38,10 +38,10 @@ export function AdminHomeCards({ data }: { data: AdminHome }) {
   const showPayroll = !!data.payroll && MID_CYCLE_PAYROLL_STATUSES.has(data.payroll.status);
 
   return (
-    <View className="gap-2">
-      <Text className="text-[17px] font-bold text-ink-900">Your organization</Text>
+    <View className="gap-3">
+      <Text className="pt-1 text-[15px] font-semibold text-ink-600">Your organization</Text>
 
-      <View className="flex-row gap-2">
+      <View className="flex-row gap-3">
         <AdminStatTile label="present today" value={data.today.present} color="#177245" />
         <AdminStatTile label="absent today" value={data.today.absent} color="#B91C1C" />
         <AdminStatTile label="late today" value={data.today.late} color="#8A5A06" />
@@ -96,10 +96,10 @@ export function AdminHomeCards({ data }: { data: AdminHome }) {
 
 function AdminStatTile({ label, value, color }: { label: string; value: number; color: string }) {
   return (
-    <View className="flex-1 rounded-2xl border border-line bg-surface p-3">
+    <View className="flex-1 rounded-2xl border border-line bg-surface p-4">
       <Text
-        className="text-[24px] font-extrabold leading-7 text-ink-900"
-        style={{ color }}
+        className="text-[22px] font-bold leading-7 text-ink-900"
+        style={value > 0 ? { color } : undefined}
         numberOfLines={1}
       >
         {value}

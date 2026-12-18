@@ -98,7 +98,7 @@ export function HomeScreen({ isAdmin = false }: { isAdmin?: boolean }) {
     <SafeAreaView edges={["top"]} className="flex-1 bg-canvas">
       <ScrollView
         className="flex-1"
-        contentContainerClassName="px-4 pb-10 pt-2 gap-4"
+        contentContainerClassName="px-5 pb-12 pt-2 gap-5"
         showsVerticalScrollIndicator={false}
         refreshControl={
           <RefreshControl refreshing={home.isRefetching} onRefresh={() => home.refetch()} />
@@ -169,9 +169,13 @@ export function HomeScreen({ isAdmin = false }: { isAdmin?: boolean }) {
           <HomeSkeleton />
         ) : data ? (
           <>
-            {data.adminHome && me && hasPermission(me.role, "manager") ? (
-              <AdminHomeCards data={data.adminHome} />
-            ) : null}
+            <TodayCard
+              today={data.today}
+              syncing={queueCount > 0}
+              isPunching={isPunching}
+              onPunch={onPunch}
+              onPress={() => router.push("/attendance")}
+            />
 
             <StatStrip
               leaveLeft={data.leave.balances.reduce((s, b) => s + (b.remaining ?? 0), 0)}
@@ -184,13 +188,9 @@ export function HomeScreen({ isAdmin = false }: { isAdmin?: boolean }) {
               onViewPayslip={() => router.push("/payslips")}
             />
 
-            <TodayCard
-              today={data.today}
-              syncing={queueCount > 0}
-              isPunching={isPunching}
-              onPunch={onPunch}
-              onPress={() => router.push("/attendance")}
-            />
+            {data.adminHome && me && hasPermission(me.role, "manager") ? (
+              <AdminHomeCards data={data.adminHome} />
+            ) : null}
 
             <PendingCard
               pendingApprovals={data.pendingApprovals}
@@ -212,12 +212,6 @@ export function HomeScreen({ isAdmin = false }: { isAdmin?: boolean }) {
             </Text>
           </View>
         )}
-
-        {isAdmin ? (
-          <Text className="px-1 text-[13px] text-ink-400">
-            Admin dashboard widgets arrive later in Phase D.
-          </Text>
-        ) : null}
       </ScrollView>
 
       <LocationConsentSheet
@@ -247,7 +241,7 @@ function StatStrip({
   trainingsOverdue: number;
 }) {
   return (
-    <View className="flex-row gap-2">
+    <View className="flex-row gap-3">
       <StatTile label="leave days left" value={leaveLeft} />
       {pendingApprovals !== null ? (
         <StatTile label="to approve" value={pendingApprovals} color="#B45309" />
@@ -259,10 +253,10 @@ function StatStrip({
 
 function StatTile({ label, value, color }: { label: string; value: number; color?: string }) {
   return (
-    <View className="flex-1 rounded-2xl border border-line bg-surface p-3">
+    <View className="flex-1 rounded-2xl border border-line bg-surface p-4">
       <Text
-        className="text-[24px] font-extrabold leading-7 text-ink-900"
-        style={color ? { color } : undefined}
+        className="text-[22px] font-bold leading-7 text-ink-900"
+        style={color && value > 0 ? { color } : undefined}
         numberOfLines={1}
       >
         {value}

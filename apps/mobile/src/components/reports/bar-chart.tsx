@@ -2,10 +2,10 @@ import { ScrollView, Text, View } from "react-native";
 
 export type BarChartDatum = { label: string; value: number };
 
-const BAR_WIDTH = 30;
+const BAR_WIDTH = 34;
 const BAR_GAP = 6;
 /** Space reserved above/below the bar for the value + label lines. */
-const LABEL_CHROME_HEIGHT = 34;
+const LABEL_CHROME_HEIGHT = 40;
 
 /**
  * Hand-rolled bar chart using plain `View`s — no charting dependency (D4

@@ -54,7 +54,8 @@ export function PeopleScreen() {
         <View className="flex-row items-center rounded-xl border border-line bg-surface px-3">
           <Ionicons name="search" size={16} color="#6A727E" />
           <TextInput
-            className="ml-2 h-11 flex-1 text-[15px] text-ink-900"
+            className="ml-2 h-11 flex-1 py-0 text-[15px] text-ink-900"
+            style={{ textAlignVertical: "center" }}
             value={search}
             onChangeText={setSearch}
             placeholder="Search by name or department"

@@ -48,7 +48,7 @@ export function NotificationsScreen() {
   };
 
   return (
-    <SafeAreaView edges={["top"]} className="flex-1 bg-canvas">
+    <SafeAreaView edges={["bottom"]} className="flex-1 bg-canvas">
       {!query.data && query.isLoading ? (
         <View className="gap-3 px-4 pt-3">
           <View className="h-[72px] rounded-2xl bg-[#EFF1F3]" />

@@ -39,7 +39,7 @@ function rangeFor(preset: RangePreset): { from: string; to: string } {
 function shortDayLabel(dateStr: string): string {
   const [, m, d] = dateStr.split("-").map(Number);
   const dt = new Date(Date.UTC(2000, m - 1, d));
-  return dt.toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
+  return String(dt.getUTCDate());
 }
 
 /**
@@ -91,7 +91,7 @@ export function ReportsScreen() {
   );
 
   return (
-    <SafeAreaView edges={["top"]} className="flex-1 bg-canvas">
+    <SafeAreaView edges={["bottom"]} className="flex-1 bg-canvas">
       <ScrollView
         className="flex-1"
         contentContainerClassName="px-4 pb-10 pt-3 gap-4"

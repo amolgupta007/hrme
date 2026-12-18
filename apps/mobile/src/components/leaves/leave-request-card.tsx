@@ -45,7 +45,7 @@ export function LeaveRequestCard({
   const verb = request.status === "approved" ? "Approved" : "Rejected";
 
   const subParts = [
-    request.type.charAt(0).toUpperCase() + request.type.slice(1),
+    request.policyName || request.type.charAt(0).toUpperCase() + request.type.slice(1).replace(/_/g, "-"),
     daysLabel(request.days),
   ];
   if (request.reason) subParts.push(request.reason);

@@ -4,6 +4,7 @@ import {
   buildTodayStatus,
   buildLeaveBalances,
   buildAnnouncements,
+  markdownToPreview,
   resolvePendingApprovals,
 } from "@/lib/mobile/home-payload";
 
@@ -95,6 +96,39 @@ describe("buildAnnouncements", () => {
 
   it("returns an empty array for an org with no announcements", () => {
     expect(buildAnnouncements([])).toEqual([]);
+  });
+
+  it("sends the body as a plain-text preview, without Markdown markers", () => {
+    const [a] = buildAnnouncements([
+      {
+        id: "a1",
+        title: "Year-end",
+        body: "**Office closed** on _Friday_.\n\n- Payroll on **30 Dec**\n- Leave requests by 27 Dec",
+        category: "policy",
+        created_at: "2026-12-23T10:00:00Z",
+      },
+    ]);
+    expect(a.body).toBe("Office closed on Friday. Payroll on 30 Dec Leave requests by 27 Dec");
+  });
+});
+
+describe("markdownToPreview", () => {
+  it("leaves plain text alone", () => {
+    expect(markdownToPreview("Office closed 20–22 Oct.")).toBe("Office closed 20–22 Oct.");
+  });
+
+  it("strips headings, quotes, numbered lists, links and inline code", () => {
+    expect(
+      markdownToPreview("## Policy update\n> Read the [new policy](https://example.com)\n1. Sign by `Friday`"),
+    ).toBe("Policy update Read the new policy Sign by Friday");
+  });
+
+  it("keeps a lone asterisk or underscore that is not formatting", () => {
+    expect(markdownToPreview("5 * 3 = 15, file_name stays")).toBe("5 * 3 = 15, file_name stays");
+  });
+
+  it("drops strikethrough markers and backslash escapes", () => {
+    expect(markdownToPreview("~~Old date~~ new date \\*not bold\\*")).toBe("Old date new date *not bold*");
   });
 });
 

@@ -51,7 +51,8 @@
       "verified_on": "2026-12-27",
       "jambahr_state": "Partial",
       "jambahr_priority": "Next",
-      "jambahr_note": "`CLAUDE.md` already does this job but is ~186 KB / 1,446 lines, against a <200-line target. The work is a split, not a new file: see the reworked steps below."
+      "jambahr_note": "`CLAUDE.md` already does this job but is ~186 KB / 1,446 lines, against a <200-line target. The work is a split, not a new file: see the reworked steps below. Update 2026-12-27: Split into `AGENTS.md`, `docs/agents/`, `.claude/rules/`.",
+      "jambahr_status": "Done"
     },
     {
       "id": "A02",
@@ -104,7 +105,8 @@
       "verified_on": "2026-12-27",
       "jambahr_state": "Partial",
       "jambahr_priority": "Next",
-      "jambahr_note": "The content exists inside `CLAUDE.md` (structure, schema, auth, crons). Move it to its own doc as part of A01; do not write it from scratch."
+      "jambahr_note": "The content exists inside `CLAUDE.md` (structure, schema, auth, crons). Move it to its own doc as part of A01; do not write it from scratch. Update 2026-12-27: Covered by `docs/agents/overview.md`, `database.md` and `platform.md`.",
+      "jambahr_status": "Done"
     },
     {
       "id": "A04",
@@ -440,7 +442,8 @@
       "verified_on": "2026-12-27",
       "jambahr_state": "Needs action",
       "jambahr_priority": "Critical",
-      "jambahr_note": "Do first. Full git history must be scanned, not just the current tree. Handle findings privately with Amol: never record them in this repo, its issues or PRs. Rotation, not deletion, is the fix. Also review whether client records in `docs/clients/` belong here."
+      "jambahr_note": "Do first. Full git history must be scanned, not just the current tree. Handle findings privately with Amol: never record them in this repo, its issues or PRs. Rotation, not deletion, is the fix. Also review whether client records in `docs/clients/` belong here. Update 2026-12-27: Code scan done. Remaining steps are the owner's, outside the repo.",
+      "jambahr_status": "In progress"
     },
     {
       "id": "A16",
@@ -520,7 +523,8 @@
       "verified_on": "2026-12-27",
       "jambahr_state": "Partial",
       "jambahr_priority": "Critical",
-      "jambahr_note": "All server code uses the Supabase service-role client, which bypasses RLS, so the `org_id` filter in application code is the **only** tenant barrier. Some cross-org tests exist (attendance, holidays, mobile, payroll, reports); coverage is not systematic across the 67 action files."
+      "jambahr_note": "All server code uses the Supabase service-role client, which bypasses RLS, so the `org_id` filter in application code is the **only** tenant barrier. Some cross-org tests exist (attendance, holidays, mobile, payroll, reports); coverage is not systematic across the 67 action files. Update 2026-12-27: Actions and API routes read, gaps fixed, guard and cross-company tests added.",
+      "jambahr_status": "Done"
     },
     {
       "id": "A19",
@@ -600,7 +604,8 @@
       "verified_on": "2026-12-27",
       "jambahr_state": "Not started",
       "jambahr_priority": "Critical",
-      "jambahr_note": "Dependabot alerts are off and CI has no security scan. `npm audit --omit=dev` on 2026-12-27: 81 findings (4 critical, 45 high), not yet triaged for exposure. Several have non-major fixes; the Next.js ones need a major upgrade, which conflicts with the 14.2.x pin and needs its own decision. The repo is currently **public**, so GitHub scanning is free today; if it goes private use the free private path below."
+      "jambahr_note": "Dependabot alerts are off and CI has no security scan. `npm audit --omit=dev` on 2026-12-27: 81 findings (4 critical, 45 high), not yet triaged for exposure. Several have non-major fixes; the Next.js ones need a major upgrade, which conflicts with the 14.2.x pin and needs its own decision. The repo is currently **public**, so GitHub scanning is free today; if it goes private use the free private path below. Update 2026-12-27: `security.yml` and Dependabot added. Next.js major upgrade stays open.",
+      "jambahr_status": "Done"
     },
     {
       "id": "A22",
@@ -880,7 +885,8 @@
       "verified_on": "2026-12-27",
       "jambahr_state": "Unproven",
       "jambahr_priority": "Critical",
-      "jambahr_note": "Supabase is on **Pro**, so the \"free tier has no backups\" warning does not apply. But no restore drill is recorded, and this database holds payroll and attendance. Uploaded files (Storage) are not part of database backups and need their own check."
+      "jambahr_note": "Supabase is on **Pro**, so the \"free tier has no backups\" warning does not apply. But no restore drill is recorded, and this database holds payroll and attendance. Uploaded files (Storage) are not part of database backups and need their own check. Update 2026-12-27: Runbook written. The drill itself needs the owner.",
+      "jambahr_status": "In progress"
     },
     {
       "id": "A33",
@@ -907,7 +913,8 @@
       "verified_on": "2026-12-27",
       "jambahr_state": "Partial",
       "jambahr_priority": "Critical",
-      "jambahr_note": "Sentry runs on client, server and edge. The urgent part is privacy: session replay is configured with `maskAllText: false` and `blockAllMedia: false`, on an app showing salary, bank and ID data. Turn masking on, then review consent and what is already stored. Structured logs come later."
+      "jambahr_note": "Sentry runs on client, server and edge. The urgent part is privacy: session replay is configured with `maskAllText: false` and `blockAllMedia: false`, on an app showing salary, bank and ID data. Turn masking on, then review consent and what is already stored. Structured logs come later. Update 2026-12-27: Sentry replay masked. Structured logging not started.",
+      "jambahr_status": "Done"
     },
     {
       "id": "A34",

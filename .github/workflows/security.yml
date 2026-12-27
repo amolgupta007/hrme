@@ -26,19 +26,24 @@ jobs:
           version: 3.101.0
           extra_args: --results=verified,unknown
 
-  # Fails only when a PR brings in a new high or critical vulnerability.
-  # The existing ones are listed by the audit job.
-  dependency-review:
+  # Fails only when a PR brings in a package with a high or critical advisory
+  # that main does not already have. Existing ones are listed by the audit job.
+  new-vulnerabilities:
     runs-on: ubuntu-latest
-    # On a private repo this needs GitHub Advanced Security, so it is skipped there.
-    if: github.event_name == 'pull_request' && !github.event.repository.private
+    if: github.event_name == 'pull_request'
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
+          fetch-depth: 0
           persist-credentials: false
-      - uses: actions/dependency-review-action@2031cfc080254a8a887f58cffee85186f0e49e48 # v4.9.0
-        with:
-          fail-on-severity: high
+      - name: Compare npm audit with the base branch
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          git worktree add --detach "$RUNNER_TEMP/base" "$BASE_SHA"
+          npm audit --package-lock-only --omit=dev --json > "$RUNNER_TEMP/head.json" || true
+          (cd "$RUNNER_TEMP/base" && npm audit --package-lock-only --omit=dev --json > "$RUNNER_TEMP/base.json") || true
+          node .github/scripts/compare-audit.cjs "$RUNNER_TEMP/base.json" "$RUNNER_TEMP/head.json"
 
   audit:
     runs-on: ubuntu-latest

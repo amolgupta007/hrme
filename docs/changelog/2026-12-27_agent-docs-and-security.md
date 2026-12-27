@@ -14,7 +14,7 @@ PR #83. No migrations. Backlog items A01, A18, A21, A32, A33.
 - Sign-in identifiers are only added to a login no unrelated company uses. Only verified emails and phones match a person to a record.
 - Cron routes and the Indeed webhook refuse all callers when their secret is not set.
 - Sentry replay masks text, inputs and media.
-- Secret scan, dependency review and Dependabot added. Sentry, cross-spawn, shell-quote, papaparse, mammoth and `@vercel/functions` updated.
+- Secret scan, a new-vulnerability check and Dependabot added. Sentry, cross-spawn, shell-quote, papaparse, mammoth and `@vercel/functions` updated.
 
 ## Behaviour change
 An employee whose login is also used by an unrelated company, or was found by matching, no longer gets the second sign-in method added automatically. They add it from **Set or change password** in the avatar menu.

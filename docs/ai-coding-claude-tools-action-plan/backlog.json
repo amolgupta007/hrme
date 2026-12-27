@@ -1,0 +1,1128 @@
+{
+  "collection": "AI Coding & Claude Tools",
+  "extracted": "2026-12-27",
+  "sources_reviewed": 20,
+  "action_items": 46,
+  "timing_counts": {
+    "Now": 10,
+    "Next": 26,
+    "Later": 6,
+    "Explore-only": 4
+  },
+  "category_counts": {
+    "Foundations & AI workflow": 8,
+    "Tooling trials": 6,
+    "Security & auth": 8,
+    "Performance & scale": 9,
+    "Reliability & observability": 5,
+    "UX & frontend quality": 3,
+    "Launch readiness": 7
+  },
+  "recommended_first_batch": [
+    "A15",
+    "A01",
+    "A40",
+    "A32",
+    "A21",
+    "A45"
+  ],
+  "items": [
+    {
+      "id": "A01",
+      "title": "Create AGENTS.md as the agent onboarding doc",
+      "category": "Foundations & AI workflow",
+      "timing": "Now",
+      "effort": "S",
+      "effort_hours": "1–2",
+      "impact": "H",
+      "owner": "Muse can draft once repo is connected; Amol confirms commands/rules",
+      "sources": [
+        "https://www.instagram.com/reel/DezSD_iNcG7/",
+        "https://www.instagram.com/p/DVDRkwiEpHb/"
+      ],
+      "why": "Stops every AI session re-guessing project rules, commands and boundaries.",
+      "steps": "Inventory repo structure, run/test/build commands, conventions and no-go areas; write AGENTS.md linking PRD/ARCHITECTURE/DESIGN_SYSTEM; include secret-handling and ask-before-breaking-changes rules.",
+      "acceptance": "File exists at repo root; a fresh agent session can state how to run, test and where code belongs without extra prompting.",
+      "risk": "Wrong commands mislead agents — verify each command actually runs.",
+      "verification_status": "Partly true — mechanism corrected (AGENTS.md conditional loading)",
+      "references": [
+        "https://code.claude.com/docs/en/memory",
+        "https://code.claude.com/docs/en/features-overview"
+      ],
+      "verified_on": "2026-12-27"
+    },
+    {
+      "id": "A02",
+      "title": "Write PRD.md (what, who, success metrics)",
+      "category": "Foundations & AI workflow",
+      "timing": "Now",
+      "effort": "M",
+      "effort_hours": "2–3",
+      "impact": "H",
+      "owner": "Needs Amol decisions; Muse drafts",
+      "sources": [
+        "https://www.instagram.com/reel/DezSD_iNcG7/"
+      ],
+      "why": "Prevents building features nobody asked for and gives agents a scope boundary.",
+      "steps": "Define problem, target users, core flows, non-goals, success metrics and launch scope in one page-ish doc; mark open questions explicitly.",
+      "acceptance": "PRD reviewed by Amol; every current feature maps to a stated user need or is listed as out of scope.",
+      "risk": "Cannot be invented by Muse — product intent is Amol’s call.",
+      "verification_status": "Verified mechanism; product content needs Amol",
+      "references": [
+        "https://code.claude.com/docs/en/memory"
+      ],
+      "verified_on": "2026-12-27"
+    },
+    {
+      "id": "A03",
+      "title": "Write ARCHITECTURE.md (stack, data flow, services)",
+      "category": "Foundations & AI workflow",
+      "timing": "Now",
+      "effort": "M",
+      "effort_hours": "2–4",
+      "impact": "H",
+      "owner": "Muse can draft from repo; Amol confirms hosting/services",
+      "sources": [
+        "https://www.instagram.com/reel/DezSD_iNcG7/",
+        "https://www.instagram.com/reel/DVv4rJ-gAst/",
+        "https://www.instagram.com/reel/DTPskCUDFKC/"
+      ],
+      "why": "Agents stop putting files/logic in random places; new contributors onboard faster.",
+      "steps": "Map frontend/backend/database/auth/payments/hosting, request/data flow, folder structure and external services; note known bottlenecks.",
+      "acceptance": "Doc matches the real repo and deployed services; no phantom components.",
+      "risk": "Needs repo + hosting access to be accurate.",
+      "verification_status": "Partly true — stack menus, free tiers conditional",
+      "references": [
+        "https://supabase.com/pricing",
+        "https://clerk.com/pricing"
+      ],
+      "verified_on": "2026-12-27"
+    },
+    {
+      "id": "A04",
+      "title": "Write DESIGN_SYSTEM.md (tokens and components)",
+      "category": "Foundations & AI workflow",
+      "timing": "Next",
+      "effort": "M",
+      "effort_hours": "2–4",
+      "impact": "M",
+      "owner": "Muse drafts from UI; Amol approves look",
+      "sources": [
+        "https://www.instagram.com/reel/DezSD_iNcG7/",
+        "https://www.instagram.com/reel/DYuyRJBJ4x8/",
+        "https://www.instagram.com/reel/Dfqsb-OB1DW/",
+        "https://www.instagram.com/reel/DUzg0n1jRK-/"
+      ],
+      "why": "Ends page-to-page visual drift (“AI slop” look) across agent-built screens.",
+      "steps": "Extract colours, type scale, spacing, radius, breakpoints and core component states from existing UI; define usage rules, not just values.",
+      "acceptance": "New screens use documented tokens/components; spot-check 3 screens for consistency.",
+      "risk": "Only worth it if there is a real UI; avoid redesigning by accident.",
+      "verification_status": "Partly true — design skills real but overlapping",
+      "references": [
+        "https://github.com/nextlevelbuilder/ui-ux-pro-max-skill",
+        "https://github.com/pbakaus/impeccable"
+      ],
+      "verified_on": "2026-12-27"
+    },
+    {
+      "id": "A05",
+      "title": "Vet, then adopt at most one Claude plugin/skill at a time",
+      "category": "Foundations & AI workflow",
+      "timing": "Now",
+      "effort": "S",
+      "effort_hours": "1–2",
+      "impact": "H",
+      "owner": "Muse researches; Amol approves any install",
+      "sources": [
+        "https://www.instagram.com/reel/DUzg0n1jRK-/",
+        "https://www.instagram.com/reel/De9mZYXCGeB/",
+        "https://www.instagram.com/reel/Dfqsb-OB1DW/",
+        "https://www.instagram.com/reel/DYuyRJBJ4x8/",
+        "https://www.instagram.com/reel/Dbn6ElTvw_W/"
+      ],
+      "why": "Reels push dozens of installable skills; each is code/prompts running with repo access.",
+      "steps": "For any candidate: check official repo, licence, recent commits, install script/hooks, network calls, credential access, telemetry and uninstall path; trial in a throwaway branch/repo; measure benefit on one real task before keeping.",
+      "acceptance": "Written vetting note per adopted tool; nothing installed solely because a reel/star count said so.",
+      "risk": "Star counts and “10x” claims in reels are unverified marketing; prompt-injection and supply-chain risk.",
+      "verification_status": "Verified — official recommender exists; bulk install downgraded",
+      "references": [
+        "https://github.com/anthropics/claude-plugins-official",
+        "https://code.claude.com/docs/en/features-overview"
+      ],
+      "verified_on": "2026-12-27"
+    },
+    {
+      "id": "A06",
+      "title": "Set up a lightweight spec → build → review workflow",
+      "category": "Foundations & AI workflow",
+      "timing": "Next",
+      "effort": "M",
+      "effort_hours": "3–6",
+      "impact": "H",
+      "owner": "Muse can set up; Amol is final approver",
+      "sources": [
+        "https://www.instagram.com/reel/Dehe37HiSdQ/",
+        "https://www.instagram.com/reel/DUzg0n1jRK-/",
+        "https://www.instagram.com/p/DVDRkwiEpHb/"
+      ],
+      "why": "Catches security/UX/code issues before merge instead of after launch.",
+      "steps": "Define roles: spec writer, builder, reviewers (security, UX/UI, code quality), human approver; require a short spec + acceptance criteria per feature and reviewer sign-off in the PR. Start manual/checklist-based before automating subagents.",
+      "acceptance": "One real feature shipped through the loop with spec, review notes and human approval recorded.",
+      "risk": "Sponsored/demo “software factory” claims are unproven for your project; over-automation can burn tokens and hide errors.",
+      "verification_status": "Partly true — DIY pattern, sponsored demo, no product",
+      "references": [
+        "https://code.claude.com/docs/en/features-overview",
+        "https://code.claude.com/docs/en/sub-agents"
+      ],
+      "verified_on": "2026-12-27"
+    },
+    {
+      "id": "A07",
+      "title": "Evaluate persistent-memory / context-compression tools",
+      "category": "Foundations & AI workflow",
+      "timing": "Explore-only",
+      "effort": "M",
+      "effort_hours": "2–4",
+      "impact": "M",
+      "owner": "Needs Amol approval; may need paid/API access",
+      "sources": [
+        "https://www.instagram.com/reel/DYuyRJBJ4x8/",
+        "https://www.instagram.com/reel/DUzg0n1jRK-/",
+        "https://www.instagram.com/reel/De9mZYXCGeB/",
+        "https://www.instagram.com/reel/Dbn6ElTvw_W/"
+      ],
+      "why": "Could cut re-explaining context and token use — or leak/store project data somewhere unclear.",
+      "steps": "Trial one candidate (e.g. a claude-mem-style memory tool or a context compressor) on a non-sensitive repo; check where data is stored, retention, and whether output quality actually improves on repeated tasks.",
+      "acceptance": "Keep/drop decision with evidence; data-location and deletion path documented.",
+      "risk": "Privacy, stale/wrong memory, and unverified savings claims.",
+      "verification_status": "Partly true — tools real, savings/privacy conditional",
+      "references": [
+        "https://github.com/thedotmack/claude-mem",
+        "https://github.com/headroomlabs-ai/headroom",
+        "https://code.claude.com/docs/en/memory"
+      ],
+      "verified_on": "2026-12-27"
+    },
+    {
+      "id": "A08",
+      "title": "Assess model-routing / “unlimited usage” plugins — do not adopt blindly",
+      "category": "Foundations & AI workflow",
+      "timing": "Explore-only",
+      "effort": "S",
+      "effort_hours": "1–2",
+      "impact": "L",
+      "owner": "Needs Amol decision; credentials/ToS involved",
+      "sources": [
+        "https://www.instagram.com/reel/Dbn6ElTvw_W/"
+      ],
+      "why": "Routing prompts through many third-party providers can expose code and breach provider terms.",
+      "steps": "Read terms of the router and each provider; check what code/prompts leave the machine, logging, and whether “free tokens” are legitimate; prefer official plan/API limits unless a clear, compliant win is proven.",
+      "acceptance": "Written risk note; default decision is no unless compliance and data handling are clear.",
+      "risk": "High risk: credential handling, data leakage, account/ToS issues. Treat “unlimited/billions of tokens” as hype until proven.",
+      "verification_status": "Misleading or false — unlimited/1.6B retracted",
+      "references": [
+        "https://github.com/cheaper-inference/OmniRoute"
+      ],
+      "verified_on": "2026-12-27"
+    },
+    {
+      "id": "A09",
+      "title": "Trial Chrome Modern Web Guidance skill (web projects only)",
+      "category": "Tooling trials",
+      "timing": "Now",
+      "effort": "S",
+      "effort_hours": "1–3",
+      "impact": "M",
+      "owner": "Muse can trial after A05 vetting; Amol approves install",
+      "sources": [
+        "https://www.instagram.com/reel/Dfw_8SEsf7G/"
+      ],
+      "why": "Agents default to legacy JS patterns; native dialog/popover/anchor positioning can cut code and improve accessibility.",
+      "steps": "Verify the official GoogleChrome repo and current install method; disable telemetry if present; trial on one menu/dialog component; compare lines of JS and accessibility checks before/after.",
+      "acceptance": "Before/after note on one component; keep only if it measurably helps.",
+      "risk": "Reel eval numbers are the vendor/creator’s, not your project’s; telemetry default must be checked.",
+      "verification_status": "Verified — official; telemetry opt-out required",
+      "references": [
+        "https://developer.chrome.com/blog/modern-web-guidance-v1",
+        "https://github.com/GoogleChrome/modern-web-guidance"
+      ],
+      "verified_on": "2026-12-27"
+    },
+    {
+      "id": "A10",
+      "title": "Trial one design skill against DESIGN_SYSTEM.md",
+      "category": "Tooling trials",
+      "timing": "Next",
+      "effort": "M",
+      "effort_hours": "2–4",
+      "impact": "M",
+      "owner": "Muse trials after A05; Amol judges look",
+      "sources": [
+        "https://www.instagram.com/reel/DYuyRJBJ4x8/",
+        "https://www.instagram.com/reel/Dfqsb-OB1DW/",
+        "https://www.instagram.com/reel/DUzg0n1jRK-/",
+        "https://www.instagram.com/reel/De9mZYXCGeB/"
+      ],
+      "why": "Design skills promise less generic UI, but installing five at once creates conflicting rules.",
+      "steps": "Pick one candidate (UI/UX Pro Max, Impeccable, Hallmark or Taste-style); run it on one existing screen in a branch; compare against A04 tokens and keep/reject with screenshots.",
+      "acceptance": "One-screen before/after and a keep/drop decision; no stack of overlapping design plugins.",
+      "risk": "Licence, prompt content and generated-asset rights need checking; taste is subjective.",
+      "verification_status": "Partly true — real skills, subjective outcome",
+      "references": [
+        "https://github.com/pbakaus/impeccable",
+        "https://github.com/Nutlope/hallmark",
+        "https://github.com/Leonxlnx/taste-skill"
+      ],
+      "verified_on": "2026-12-27"
+    },
+    {
+      "id": "A11",
+      "title": "Evaluate agent-browser options (Obscura vs Playwright-style)",
+      "category": "Tooling trials",
+      "timing": "Explore-only",
+      "effort": "M",
+      "effort_hours": "3–5",
+      "impact": "M",
+      "owner": "Muse can evaluate; Amol approves any credentialled browsing",
+      "sources": [
+        "https://www.instagram.com/reel/DhVbL5gB7e1/",
+        "https://www.instagram.com/reel/DYuyRJBJ4x8/"
+      ],
+      "why": "Browser automation helps testing/research, but speed claims and MCP access need proof and sandboxing.",
+      "steps": "Benchmark on your own pages (load, click, form, screenshot) vs current tooling; check repo maturity, security model and what credentials/cookies it can access; never point it at logged-in accounts without explicit approval.",
+      "acceptance": "Benchmark note with real timings and a security decision.",
+      "risk": "“10x faster / killed Chrome” is promotional; unverified star counts; browser agents are a credential risk.",
+      "verification_status": "Partly true — vendor benchmarks, Chromium divergences",
+      "references": [
+        "https://github.com/h4ckf0r0day/obscura",
+        "https://github.com/vercel-labs/agent-browser"
+      ],
+      "verified_on": "2026-12-27"
+    },
+    {
+      "id": "A12",
+      "title": "Pilot multi-device mobile agent testing (mobile projects only)",
+      "category": "Tooling trials",
+      "timing": "Later",
+      "effort": "M",
+      "effort_hours": "4–8",
+      "impact": "M",
+      "owner": "Needs repo/CI + model budget approval",
+      "sources": [
+        "https://www.instagram.com/reel/DgH_qkHBwh3/"
+      ],
+      "why": "Catches small-screen, language and accessibility bugs one device misses.",
+      "steps": "Start with 3–5 device/persona combos in CI on a staging build; require screenshot bug reports; triage false positives; measure cost per run before scaling to 20.",
+      "acceptance": "Pilot report: real bugs found, false-positive rate, cost per run.",
+      "risk": "Model cost per device, runner minutes (free tiers mainly for public repos), flaky reports.",
+      "verification_status": "Verified with conditions — public repo, cost, triage",
+      "references": [
+        "https://github.com/pierridotite/mobile-agent-testers",
+        "https://docs.github.com/en/actions/reference/runners/github-hosted-runners"
+      ],
+      "verified_on": "2026-12-27"
+    },
+    {
+      "id": "A13",
+      "title": "Evaluate automation/knowledge utilities only against a named use case",
+      "category": "Tooling trials",
+      "timing": "Explore-only",
+      "effort": "M",
+      "effort_hours": "2–6",
+      "impact": "L",
+      "owner": "Needs Amol use case + credentials for connected data",
+      "sources": [
+        "https://www.instagram.com/reel/DUzg0n1jRK-/",
+        "https://www.instagram.com/reel/Dfqsb-OB1DW/"
+      ],
+      "why": "n8n-MCP, Obsidian skills, self-hosted knowledge chat, research/scraping/diagram/humanizer tools are useful only if a workflow exists.",
+      "steps": "Write the use case first (e.g. “answer from our docs”, “weekly competitor scan”); vet per A05; respect site terms/robots for scraping; keep company/private docs out of unvetted tools.",
+      "acceptance": "Each tool kept only with a named owner, use case and data-boundary note.",
+      "risk": "Credential/data exposure; scraping legality/ToS; reverse-engineering tools only on software you have rights to inspect.",
+      "verification_status": "Partly true — real tools, rights/ToS/credential gates",
+      "references": [
+        "https://github.com/obsidianmd/obsidian-skills",
+        "https://github.com/czlonkowski/n8n-mcp",
+        "https://github.com/onyx-dot-app/onyx"
+      ],
+      "verified_on": "2026-12-27"
+    },
+    {
+      "id": "A14",
+      "title": "Curate a small reference shelf instead of collecting repos",
+      "category": "Tooling trials",
+      "timing": "Later",
+      "effort": "S",
+      "effort_hours": "1–2",
+      "impact": "L",
+      "owner": "Muse can curate; Amol picks topics",
+      "sources": [
+        "https://www.instagram.com/p/C-2f9VnSx8N/",
+        "https://www.instagram.com/reel/DUzg0n1jRK-/",
+        "https://www.instagram.com/reel/DeQWqNXOa72/",
+        "https://www.instagram.com/p/DVDRkwiEpHb/"
+      ],
+      "why": "Awesome-lists, roadmaps, checklists and prompt libraries help only when tied to a current task.",
+      "steps": "Pick ≤10 references matched to the project (e.g. front-end launch checklist, one roadmap, one prompt/video library if content is a goal); link them from docs with “use when…”.",
+      "acceptance": "Reference list with purpose per link; no giant unfiltered dump.",
+      "risk": "Low direct project value; easy to become procrastination.",
+      "verification_status": "Verified — repos exist, licence handling varies",
+      "references": [
+        "https://github.com/thedaviddias/Front-End-Checklist",
+        "https://github.com/hesreallyhim/awesome-claude-code"
+      ],
+      "verified_on": "2026-12-27"
+    },
+    {
+      "id": "A15",
+      "title": "Audit secrets: keys server-only, nothing committed",
+      "category": "Security & auth",
+      "timing": "Now",
+      "effort": "S",
+      "effort_hours": "1–2",
+      "impact": "H",
+      "owner": "Muse can audit repo; Amol rotates/revokes keys",
+      "sources": [
+        "https://www.instagram.com/reel/DhVvJr-RRra/",
+        "https://www.instagram.com/reel/DZQU76-x-1G/",
+        "https://www.instagram.com/reel/DezSD_iNcG7/"
+      ],
+      "why": "Leaked API keys are the fastest way a vibe-coded app gets abused.",
+      "steps": "Search repo/history for keys/tokens; confirm .env is gitignored and only example placeholders are committed; move secrets server-side; rotate anything exposed; list every secret and where it lives.",
+      "acceptance": "No real secrets in repo or client bundle; rotation log for anything found exposed.",
+      "risk": "History rewriting/rotation may break deploys — coordinate; Muse must not print secret values.",
+      "verification_status": "Verified",
+      "references": [
+        "https://github.com/trufflesecurity/trufflehog",
+        "https://docs.github.com/en/get-started/learning-about-github/about-github-advanced-security"
+      ],
+      "verified_on": "2026-12-27"
+    },
+    {
+      "id": "A16",
+      "title": "Test and fix core auth flows end to end",
+      "category": "Security & auth",
+      "timing": "Next",
+      "effort": "M",
+      "effort_hours": "3–6",
+      "impact": "H",
+      "owner": "Muse can test/fix; Amol provides test accounts",
+      "sources": [
+        "https://www.instagram.com/reel/DWtiImTD6_C/",
+        "https://www.instagram.com/reel/DVv4rJ-gAst/",
+        "https://www.instagram.com/reel/DTPskCUDFKC/"
+      ],
+      "why": "Broken signup/login/reset is a day-one user killer.",
+      "steps": "Test signup, login, email verification, password reset, OAuth (if used), logout/session expiry and error states on staging; fix failures; add regression tests for the happy path + one failure each.",
+      "acceptance": "Checklist passes on staging with evidence; known gaps listed as issues.",
+      "risk": "Email/OAuth providers need credentials and correct redirect URLs.",
+      "verification_status": "Verified — choose one auth system",
+      "references": [
+        "https://supabase.com/pricing",
+        "https://clerk.com/pricing"
+      ],
+      "verified_on": "2026-12-27"
+    },
+    {
+      "id": "A17",
+      "title": "Audit password hashing and session-cookie settings",
+      "category": "Security & auth",
+      "timing": "Next",
+      "effort": "S",
+      "effort_hours": "1–3",
+      "impact": "H",
+      "owner": "Muse audits; Amol approves auth changes",
+      "sources": [
+        "https://www.instagram.com/reel/DhVvJr-RRra/"
+      ],
+      "why": "Weak hashing or loose cookies undermine otherwise good auth.",
+      "steps": "Prefer managed auth; if passwords are stored directly, verify a modern KDF (e.g. Argon2id/bcrypt with sane cost) and no plaintext/reversible storage; check cookies are HttpOnly, Secure, SameSite-appropriate with sensible expiry.",
+      "acceptance": "Audit note with pass/fix per item; fixes verified in staging.",
+      "risk": "Changing hashing/session rules can log users out — plan migration.",
+      "verification_status": "Verified — OWASP parameters",
+      "references": [
+        "https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html",
+        "https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html"
+      ],
+      "verified_on": "2026-12-27"
+    },
+    {
+      "id": "A18",
+      "title": "Add RBAC and tenant-isolation (IDOR) tests",
+      "category": "Security & auth",
+      "timing": "Next",
+      "effort": "M",
+      "effort_hours": "4–8",
+      "impact": "H",
+      "owner": "Muse can implement/test; Amol defines roles",
+      "sources": [
+        "https://www.instagram.com/reel/DhVvJr-RRra/",
+        "https://www.instagram.com/reel/DZQU76-x-1G/"
+      ],
+      "why": "Changing an ID in a request must never expose another user/tenant’s data.",
+      "steps": "Define roles/permissions; enforce authorization server-side on every endpoint; write tests where user A tries to read/modify user B’s resources by tampering IDs/role claims.",
+      "acceptance": "Cross-user access tests fail closed (403/404) in CI.",
+      "risk": "Needs a clear role model; RLS alone is not proof the API is safe.",
+      "verification_status": "Verified principle — scanners miss IDOR",
+      "references": [
+        "https://portswigger.net/burp/communitydownload"
+      ],
+      "verified_on": "2026-12-27"
+    },
+    {
+      "id": "A19",
+      "title": "Harden input handling: validation, SQL injection, XSS",
+      "category": "Security & auth",
+      "timing": "Next",
+      "effort": "M",
+      "effort_hours": "3–6",
+      "impact": "H",
+      "owner": "Muse can implement",
+      "sources": [
+        "https://www.instagram.com/reel/DhVvJr-RRra/",
+        "https://www.instagram.com/reel/DZQU76-x-1G/",
+        "https://www.instagram.com/reel/DezSD_iNcG7/"
+      ],
+      "why": "Injection flaws are common in generated code and cheap to prevent systematically.",
+      "steps": "Validate/allowlist inputs server-side; use parameterised queries/ORM bindings everywhere; encode output; review raw SQL, HTML injection points and file-upload handling.",
+      "acceptance": "Grep/review shows no string-built queries; injection test cases are rejected safely.",
+      "risk": "Over-blocking can break legitimate input — test real user data shapes.",
+      "verification_status": "Verified — OWASP parameterisation",
+      "references": [
+        "https://cheatsheetseries.owasp.org/cheatsheets/SQL_Injection_Prevention_Cheat_Sheet.html"
+      ],
+      "verified_on": "2026-12-27"
+    },
+    {
+      "id": "A20",
+      "title": "Add rate limiting and brute-force protection",
+      "category": "Security & auth",
+      "timing": "Next",
+      "effort": "S",
+      "effort_hours": "2–4",
+      "impact": "M",
+      "owner": "Muse can implement; Amol sets limits",
+      "sources": [
+        "https://www.instagram.com/reel/DhVvJr-RRra/",
+        "https://www.instagram.com/reel/DWtiImTD6_C/"
+      ],
+      "why": "Protects login, signup, password-reset and expensive endpoints from abuse and cost spikes.",
+      "steps": "Apply per-IP/per-account limits with sensible windows on auth and costly endpoints; add lockout/backoff or CAPTCHA only where abuse is plausible; log limit hits.",
+      "acceptance": "Repeated attempts are throttled in staging; normal users unaffected.",
+      "risk": "Shared IPs/NAT can cause false positives; tune with logs.",
+      "verification_status": "Verified — OWASP resource consumption",
+      "references": [
+        "https://wstg.owasp.org/latest/16-API_Testing/06-Rate_Limiting_and_Resource_Consumption/"
+      ],
+      "verified_on": "2026-12-27"
+    },
+    {
+      "id": "A21",
+      "title": "Add CI security scanning (deps, code, secrets)",
+      "category": "Security & auth",
+      "timing": "Now",
+      "effort": "S",
+      "effort_hours": "1–2",
+      "impact": "H",
+      "owner": "Muse can add once GitHub/CI is connected",
+      "sources": [
+        "https://www.instagram.com/reel/DZQU76-x-1G/",
+        "https://www.instagram.com/reel/DhVvJr-RRra/"
+      ],
+      "why": "Catches known-vulnerable dependencies and committed secrets on every push.",
+      "steps": "Enable GitHub code/dependency/secret scanning or equivalent; add a secret scanner on PRs; set a triage rule (fix high/critical before merge, ticket the rest).",
+      "acceptance": "CI run shows scans executing; first findings triaged into issues.",
+      "risk": "Scanner noise/false positives; some features depend on repo visibility/plan.",
+      "verification_status": "Partly true — private-repo paywall correction",
+      "references": [
+        "https://docs.github.com/en/get-started/learning-about-github/about-github-advanced-security",
+        "https://github.com/trufflesecurity/trufflehog"
+      ],
+      "verified_on": "2026-12-27"
+    },
+    {
+      "id": "A22",
+      "title": "Run staging security tests (OWASP ZAP + manual API tampering)",
+      "category": "Security & auth",
+      "timing": "Next",
+      "effort": "M",
+      "effort_hours": "3–6",
+      "impact": "H",
+      "owner": "Muse can run/guide; only on own staging with approval",
+      "sources": [
+        "https://www.instagram.com/reel/DZQU76-x-1G/"
+      ],
+      "why": "Finds exploitable issues before attackers do; complements A18–A21.",
+      "steps": "Run ZAP against staging (never production without explicit approval); manually tamper IDs/roles/tokens in API requests (Burp-style) to test authorization; fix high findings and retest.",
+      "acceptance": "Report with findings, fixes and retest results; no unresolved high-severity items at launch.",
+      "risk": "Only test systems you own/are authorised for; scans can create load/data — use staging.",
+      "verification_status": "Verified with safety limits — staging only",
+      "references": [
+        "https://www.zaproxy.org/docs/docker/about/",
+        "https://www.zaproxy.org/getting-started/"
+      ],
+      "verified_on": "2026-12-27"
+    },
+    {
+      "id": "A23",
+      "title": "Measure performance baseline; fix indexes and N+1 queries",
+      "category": "Performance & scale",
+      "timing": "Next",
+      "effort": "M",
+      "effort_hours": "3–6",
+      "impact": "H",
+      "owner": "Muse can profile/fix with DB access",
+      "sources": [
+        "https://www.instagram.com/reel/DhVvJr-RRra/",
+        "https://www.instagram.com/reel/DXwtOTDA-gx/"
+      ],
+      "why": "Most “slow app” pain is a few bad queries; measure before adding infrastructure.",
+      "steps": "Record p50/p95 for top endpoints/pages; inspect slow-query logs; add indexes, select only needed columns, batch N+1 queries; re-measure with realistic data volume.",
+      "acceptance": "Before/after timings on the same endpoints; top slow queries addressed.",
+      "risk": "Needs realistic data; indexes speed reads but cost writes/storage.",
+      "verification_status": "Verified practice; reel numbers illustrative",
+      "references": [
+        "https://wstg.owasp.org/latest/16-API_Testing/06-Rate_Limiting_and_Resource_Consumption/"
+      ],
+      "verified_on": "2026-12-27"
+    },
+    {
+      "id": "A24",
+      "title": "Paginate list APIs and debounce search",
+      "category": "Performance & scale",
+      "timing": "Next",
+      "effort": "S",
+      "effort_hours": "2–4",
+      "impact": "M",
+      "owner": "Muse can implement",
+      "sources": [
+        "https://www.instagram.com/reel/DhVvJr-RRra/"
+      ],
+      "why": "Prevents huge payloads and a request per keystroke.",
+      "steps": "Add cursor/offset pagination with sane page sizes to list endpoints and UI; debounce search input and cancel stale requests.",
+      "acceptance": "Large lists load in pages; typing in search fires one settled request, not many.",
+      "risk": "Pagination changes API contracts — version/coordinate clients.",
+      "verification_status": "Verified practice",
+      "references": [
+        "https://wstg.owasp.org/latest/16-API_Testing/06-Rate_Limiting_and_Resource_Consumption/"
+      ],
+      "verified_on": "2026-12-27"
+    },
+    {
+      "id": "A25",
+      "title": "Optimise images and compression (WebP, lazy-load, Brotli)",
+      "category": "Performance & scale",
+      "timing": "Next",
+      "effort": "S",
+      "effort_hours": "2–4",
+      "impact": "M",
+      "owner": "Muse can implement",
+      "sources": [
+        "https://www.instagram.com/reel/DhVvJr-RRra/"
+      ],
+      "why": "Faster first load, lower bandwidth, better mobile experience.",
+      "steps": "Serve responsive WebP/AVIF where supported with fallbacks; lazy-load below-fold images with dimensions set; enable Brotli/gzip and cache headers at CDN/host.",
+      "acceptance": "Page weight and LCP improve on a measured page; no broken images.",
+      "risk": "Quality loss if over-compressed; check visual results.",
+      "verification_status": "Verified practice with caveats",
+      "references": [
+        "https://web.dev/articles/defining-core-web-vitals-thresholds"
+      ],
+      "verified_on": "2026-12-27"
+    },
+    {
+      "id": "A26",
+      "title": "Add a caching strategy with invalidation rules",
+      "category": "Performance & scale",
+      "timing": "Next",
+      "effort": "M",
+      "effort_hours": "3–6",
+      "impact": "M",
+      "owner": "Muse can implement; Amol approves new infra/cost",
+      "sources": [
+        "https://www.instagram.com/reel/DhVvJr-RRra/",
+        "https://www.instagram.com/reel/DYkAobpgwjI/",
+        "https://www.instagram.com/reel/DXwtOTDA-gx/"
+      ],
+      "why": "Stops recomputing/refetching identical data; big latency and DB-load win when done right.",
+      "steps": "Cache only measured hot, slow-changing data (HTTP/CDN first, then in-memory/Redis if needed); define TTL and invalidation per data type; add cache-hit metrics.",
+      "acceptance": "Hot endpoint latency/DB load drops measurably; stale-data cases tested.",
+      "risk": "Stale data and invalidation bugs; Redis is another service to run/pay for.",
+      "verification_status": "Partly true — gains depend on hit rate",
+      "references": [
+        "https://redis.io/docs/latest/develop/use-cases/cache-aside/"
+      ],
+      "verified_on": "2026-12-27"
+    },
+    {
+      "id": "A27",
+      "title": "Enable database connection pooling",
+      "category": "Performance & scale",
+      "timing": "Next",
+      "effort": "S",
+      "effort_hours": "1–2",
+      "impact": "H",
+      "owner": "Muse can configure; Amol approves DB/hosting change",
+      "sources": [
+        "https://www.instagram.com/reel/DYkAobpgwjI/"
+      ],
+      "why": "Prevents the classic “~50 users and the database locks up” failure.",
+      "steps": "Use the provider’s pooler (e.g. Supabase pooling/PgBouncer-style) with pool size matched to DB limits; verify app uses pooled connection string where appropriate.",
+      "acceptance": "Load test (A28) shows no connection-exhaustion errors at target concurrency.",
+      "risk": "Pooling modes can affect prepared statements/transactions — test carefully.",
+      "verification_status": "Partly true — pooling mode decision",
+      "references": [
+        "https://supabase.com/docs/guides/database/connecting-to-postgres"
+      ],
+      "verified_on": "2026-12-27"
+    },
+    {
+      "id": "A28",
+      "title": "Load-test staging at a defined target (e.g. 100 concurrent users)",
+      "category": "Performance & scale",
+      "timing": "Next",
+      "effort": "M",
+      "effort_hours": "3–5",
+      "impact": "H",
+      "owner": "Muse can write/run tests; Amol approves target + staging use",
+      "sources": [
+        "https://www.instagram.com/reel/DYkAobpgwjI/",
+        "https://www.instagram.com/reel/DXwtOTDA-gx/"
+      ],
+      "why": "Finds the breaking point privately instead of at launch.",
+      "steps": "Write k6/Artillery-style scenarios for top flows; ramp to target concurrency on staging; record error rate, p95 and bottleneck; fix top issue and rerun.",
+      "acceptance": "Load-test report with pass/fail vs target and the next bottleneck named.",
+      "risk": "Never load-test production/third parties without explicit approval; staging must resemble prod.",
+      "verification_status": "Partly true — 100 VU is a smoke test",
+      "references": [
+        "https://github.com/grafana/k6"
+      ],
+      "verified_on": "2026-12-27"
+    },
+    {
+      "id": "A29",
+      "title": "Add idempotency, timeouts and safe retries for critical writes",
+      "category": "Performance & scale",
+      "timing": "Next",
+      "effort": "M",
+      "effort_hours": "3–6",
+      "impact": "M",
+      "owner": "Muse can implement",
+      "sources": [
+        "https://www.instagram.com/reel/DhVvJr-RRra/"
+      ],
+      "why": "Prevents duplicate charges/orders and hanging requests when networks fail.",
+      "steps": "Require idempotency keys on payment/order-style POSTs; set client/server timeouts; retry only idempotent operations with backoff/jitter; handle webhook duplicates.",
+      "acceptance": "Duplicate-submit and duplicate-webhook tests create exactly one record/charge.",
+      "risk": "Needs careful design around payments/webhooks; test in provider sandbox.",
+      "verification_status": "Verified — Stripe idempotency model",
+      "references": [
+        "https://docs.stripe.com/error-low-level"
+      ],
+      "verified_on": "2026-12-27"
+    },
+    {
+      "id": "A30",
+      "title": "Move heavy work to a background job queue",
+      "category": "Performance & scale",
+      "timing": "Later",
+      "effort": "L",
+      "effort_hours": "6–12",
+      "impact": "M",
+      "owner": "Muse can implement; Amol approves infra/cost",
+      "sources": [
+        "https://www.instagram.com/reel/DhVvJr-RRra/",
+        "https://www.instagram.com/reel/DXwtOTDA-gx/"
+      ],
+      "why": "Emails, reports and AI calls should not block user requests.",
+      "steps": "Identify slow synchronous work; enqueue with retries, dead-letter handling and job visibility; keep request path fast; alert on queue backlog/failures.",
+      "acceptance": "Slow task completes async; failure/retry path demonstrated.",
+      "risk": "Only when measured pain exists; adds operational complexity.",
+      "verification_status": "No external claim to verify — standard pattern",
+      "references": [],
+      "verified_on": "2026-12-27"
+    },
+    {
+      "id": "A31",
+      "title": "Plan scale-out only when metrics demand it",
+      "category": "Performance & scale",
+      "timing": "Later",
+      "effort": "L",
+      "effort_hours": "8–16",
+      "impact": "M",
+      "owner": "Needs Amol/hosting decisions and budget",
+      "sources": [
+        "https://www.instagram.com/reel/DhVvJr-RRra/",
+        "https://www.instagram.com/reel/DXwtOTDA-gx/"
+      ],
+      "why": "Horizontal scaling/load balancing/circuit breakers help at real traffic, waste money before it.",
+      "steps": "Make servers stateless (sessions/files externalised); document triggers (CPU, p95, error rate) for adding instances, load balancer and circuit breakers to flaky dependencies.",
+      "acceptance": "Scale-out runbook with metric triggers; no premature infra spend.",
+      "risk": "Premature architecture is the main risk; revisit after A23/A28 data.",
+      "verification_status": "Verified patterns; scale numbers illustrative; no single external claim to verify",
+      "references": [
+        "https://docs.stripe.com/error-low-level"
+      ],
+      "verified_on": "2026-12-27"
+    },
+    {
+      "id": "A32",
+      "title": "Verify automated backups and do a restore drill",
+      "category": "Reliability & observability",
+      "timing": "Now",
+      "effort": "S",
+      "effort_hours": "1–3",
+      "impact": "H",
+      "owner": "Muse can verify/guide; Amol owns provider account",
+      "sources": [
+        "https://www.instagram.com/reel/DhVvJr-RRra/"
+      ],
+      "why": "Backups that have never been restored are a hope, not a safety net.",
+      "steps": "Confirm backup schedule/retention for DB and file storage; restore into a scratch environment; time it; document recovery steps and who has access.",
+      "acceptance": "Successful restore drill with date, duration and gaps recorded.",
+      "risk": "Restore can overwrite data if aimed wrong — scratch environment only.",
+      "verification_status": "Verified — restore drill; free-tier backup gap",
+      "references": [
+        "https://supabase.com/pricing"
+      ],
+      "verified_on": "2026-12-27"
+    },
+    {
+      "id": "A33",
+      "title": "Add structured logging and error tracking",
+      "category": "Reliability & observability",
+      "timing": "Next",
+      "effort": "S",
+      "effort_hours": "2–4",
+      "impact": "H",
+      "owner": "Muse can implement; Amol provides Sentry/etc. account",
+      "sources": [
+        "https://www.instagram.com/reel/DhVvJr-RRra/",
+        "https://www.instagram.com/reel/DVv4rJ-gAst/"
+      ],
+      "why": "You cannot fix what you cannot see; errors should arrive with context.",
+      "steps": "Adopt structured logs (request ID, user/tenant ID where appropriate, no secrets/PII); wire error tracking (e.g. Sentry) for frontend+backend with release tagging and alerts for new errors.",
+      "acceptance": "A forced staging error appears in the tracker with usable context; logs are searchable.",
+      "risk": "PII/secret leakage into logs; free-tier event limits.",
+      "verification_status": "Verified — free-tier limits checked",
+      "references": [
+        "https://sentry.io/pricing",
+        "https://posthog.com/pricing"
+      ],
+      "verified_on": "2026-12-27"
+    },
+    {
+      "id": "A34",
+      "title": "Add uptime/health checks, alerts and p95 monitoring",
+      "category": "Reliability & observability",
+      "timing": "Next",
+      "effort": "S",
+      "effort_hours": "2–3",
+      "impact": "M",
+      "owner": "Muse can set up; Amol provides monitoring account",
+      "sources": [
+        "https://www.instagram.com/reel/DVv4rJ-gAst/",
+        "https://www.instagram.com/reel/DhVvJr-RRra/"
+      ],
+      "why": "Know the app is down/slow before users tell you.",
+      "steps": "Add a health endpoint; external uptime checks on key pages; alert on downtime, error-rate and p95 latency thresholds; keep alerts few and actionable.",
+      "acceptance": "Test alert fires and reaches Amol; dashboard shows uptime + p95.",
+      "risk": "Alert fatigue if thresholds are noisy.",
+      "verification_status": "Verified — UptimeRobot free limits checked",
+      "references": [
+        "https://uptimerobot.com/pricing"
+      ],
+      "verified_on": "2026-12-27"
+    },
+    {
+      "id": "A35",
+      "title": "Add integration tests for critical flows and gate CI on them",
+      "category": "Reliability & observability",
+      "timing": "Next",
+      "effort": "M",
+      "effort_hours": "4–8",
+      "impact": "H",
+      "owner": "Muse can write tests",
+      "sources": [
+        "https://www.instagram.com/reel/DhVvJr-RRra/",
+        "https://www.instagram.com/reel/DgH_qkHBwh3/"
+      ],
+      "why": "Protects auth, payments and core flows from agent-made regressions.",
+      "steps": "Cover signup/login, core create/read/update flow, payment sandbox flow (if any) and authorization denials; run in CI on every PR; keep suite fast and deterministic.",
+      "acceptance": "CI fails when a critical flow breaks (demonstrated); suite runs in minutes.",
+      "risk": "Flaky tests erode trust — fix or quarantine flakes immediately.",
+      "verification_status": "Verified — agent testing complements, not replaces",
+      "references": [
+        "https://github.com/pierridotite/mobile-agent-testers"
+      ],
+      "verified_on": "2026-12-27"
+    },
+    {
+      "id": "A36",
+      "title": "Add rollback plan and tracing when complexity warrants",
+      "category": "Reliability & observability",
+      "timing": "Later",
+      "effort": "M",
+      "effort_hours": "4–8",
+      "impact": "M",
+      "owner": "Muse can implement; hosting-dependent",
+      "sources": [
+        "https://www.instagram.com/reel/DhVvJr-RRra/"
+      ],
+      "why": "Fast rollback limits blast radius; tracing finds cross-service slowness.",
+      "steps": "Document/automate rollback to previous release + DB migration safety rules; add OpenTelemetry-style tracing on key requests if multiple services exist.",
+      "acceptance": "Rollback rehearsed on staging; a slow request can be traced end to end.",
+      "risk": "DB migrations can make rollback hard; tracing adds cost/noise if over-sampled.",
+      "verification_status": "Verified — OTel is not a backend",
+      "references": [
+        "https://opentelemetry.io/docs/what-is-opentelemetry/"
+      ],
+      "verified_on": "2026-12-27"
+    },
+    {
+      "id": "A37",
+      "title": "Fix responsive layout, layout shift and basic accessibility",
+      "category": "UX & frontend quality",
+      "timing": "Next",
+      "effort": "M",
+      "effort_hours": "3–6",
+      "impact": "M",
+      "owner": "Muse can implement; Amol reviews on real devices",
+      "sources": [
+        "https://www.instagram.com/reel/DhVvJr-RRra/",
+        "https://www.instagram.com/reel/Dfw_8SEsf7G/"
+      ],
+      "why": "Most users arrive on phones; jumping buttons and inaccessible controls lose them.",
+      "steps": "Test key screens at small/large widths; reserve space for images/embeds to stop layout shift; use native dialog/popover/button semantics where apt; check keyboard focus, labels and contrast.",
+      "acceptance": "Key flows usable at 360px width and by keyboard; CLS visibly reduced.",
+      "risk": "Needs real-device check; design changes need Amol’s eye.",
+      "verification_status": "Verified — CLS/LCP thresholds",
+      "references": [
+        "https://web.dev/articles/defining-core-web-vitals-thresholds",
+        "https://developer.chrome.com/blog/modern-web-guidance-v1"
+      ],
+      "verified_on": "2026-12-27"
+    },
+    {
+      "id": "A38",
+      "title": "Add loading, empty and error states (optimistic UI where safe)",
+      "category": "UX & frontend quality",
+      "timing": "Next",
+      "effort": "M",
+      "effort_hours": "3–5",
+      "impact": "M",
+      "owner": "Muse can implement",
+      "sources": [
+        "https://www.instagram.com/reel/DhVvJr-RRra/"
+      ],
+      "why": "Blank screens read as “broken”; clear states build trust.",
+      "steps": "Skeleton/loading states for async views; helpful empty states with next action; inline error + retry; optimistic updates only for low-risk actions with rollback on failure.",
+      "acceptance": "Every main view has loading/empty/error states demonstrated.",
+      "risk": "Optimistic UI on payments/irreversible actions is dangerous — exclude those.",
+      "verification_status": "No external claim to verify — standard UX practice",
+      "references": [],
+      "verified_on": "2026-12-27"
+    },
+    {
+      "id": "A39",
+      "title": "Add motion/page-transition polish",
+      "category": "UX & frontend quality",
+      "timing": "Later",
+      "effort": "S",
+      "effort_hours": "2–4",
+      "impact": "L",
+      "owner": "Muse can implement; Amol approves feel",
+      "sources": [
+        "https://www.instagram.com/reel/DhVvJr-RRra/",
+        "https://www.instagram.com/reel/DYuyRJBJ4x8/"
+      ],
+      "why": "Small motion cues make an app feel finished — after it works.",
+      "steps": "Add subtle transitions for route/state changes respecting prefers-reduced-motion; keep durations short; measure that animation does not hurt performance/CLS.",
+      "acceptance": "Transitions feel smooth on a mid-range phone; reduced-motion respected.",
+      "risk": "Pure polish; do not let it jump ahead of security/reliability.",
+      "verification_status": "Verified tool exists; niche/later",
+      "references": [
+        "https://github.com/kylezantos/design-motion-principles"
+      ],
+      "verified_on": "2026-12-27"
+    },
+    {
+      "id": "A40",
+      "title": "Inventory the stack, services and free-tier limits; remove duplicates",
+      "category": "Launch readiness",
+      "timing": "Now",
+      "effort": "S",
+      "effort_hours": "1–2",
+      "impact": "M",
+      "owner": "Muse inventories; Amol owns accounts/billing",
+      "sources": [
+        "https://www.instagram.com/reel/DVv4rJ-gAst/",
+        "https://www.instagram.com/reel/DTPskCUDFKC/"
+      ],
+      "why": "Reel stacks list 13 services; each is cost, credentials and failure modes.",
+      "steps": "List every service (backend, auth, hosting, domain/DNS, payments, email, analytics, errors, monitoring, vector DB if any), owner, plan, limits and monthly cost; flag duplicates (e.g. two auth systems) and unused services.",
+      "acceptance": "One-page stack inventory with keep/remove decisions and cost at expected usage.",
+      "risk": "“Free” tiers end at real traffic; pricing/limits change — verify current terms.",
+      "verification_status": "Partly true — free stack conditional, ~$65/mo commercial",
+      "references": [
+        "https://supabase.com/pricing",
+        "https://vercel.com/pricing",
+        "https://resend.com/pricing",
+        "https://sentry.io/pricing"
+      ],
+      "verified_on": "2026-12-27"
+    },
+    {
+      "id": "A41",
+      "title": "Test payments/subscription lifecycle in sandbox",
+      "category": "Launch readiness",
+      "timing": "Next",
+      "effort": "M",
+      "effort_hours": "4–8",
+      "impact": "H",
+      "owner": "Needs Amol payment account; Muse tests/implements",
+      "sources": [
+        "https://www.instagram.com/reel/DWtiImTD6_C/",
+        "https://www.instagram.com/reel/DVv4rJ-gAst/",
+        "https://www.instagram.com/reel/DTPskCUDFKC/"
+      ],
+      "why": "Payment bugs lose money and trust faster than almost anything.",
+      "steps": "In Stripe/RevenueCat-style sandbox: success, failure, upgrade, downgrade, cancel, refund, webhook retries/duplicates (see A29); verify entitlements match payment state.",
+      "acceptance": "Lifecycle checklist passes in sandbox; edge cases become issues.",
+      "risk": "Only if monetised; live-mode changes need explicit approval.",
+      "verification_status": "Verified — India pricing corrected",
+      "references": [
+        "https://docs.stripe.com/billing/testing",
+        "https://stripe.com/in/pricing",
+        "https://www.revenuecat.com/docs/test-and-launch/sandbox"
+      ],
+      "verified_on": "2026-12-27"
+    },
+    {
+      "id": "A42",
+      "title": "Define analytics events and privacy-respecting tracking",
+      "category": "Launch readiness",
+      "timing": "Next",
+      "effort": "S",
+      "effort_hours": "2–4",
+      "impact": "M",
+      "owner": "Muse implements; Amol approves what is tracked",
+      "sources": [
+        "https://www.instagram.com/reel/DWtiImTD6_C/",
+        "https://www.instagram.com/reel/DVv4rJ-gAst/",
+        "https://www.instagram.com/reel/DTPskCUDFKC/"
+      ],
+      "why": "Without events you cannot tell whether launch worked.",
+      "steps": "Define a small event taxonomy (signup, activation, core action, payment) + page views; implement via chosen tool (e.g. PostHog-style); exclude sensitive data; document retention/opt-out.",
+      "acceptance": "Events visible in analytics for a test user journey; no sensitive payloads.",
+      "risk": "Privacy/consent obligations; over-tracking creates legal risk.",
+      "verification_status": "Verified — PostHog free tier checked",
+      "references": [
+        "https://posthog.com/pricing"
+      ],
+      "verified_on": "2026-12-27"
+    },
+    {
+      "id": "A43",
+      "title": "Publish legal pages and cookie consent as required",
+      "category": "Launch readiness",
+      "timing": "Next",
+      "effort": "S",
+      "effort_hours": "2–4",
+      "impact": "M",
+      "owner": "Needs Amol/legal input; Muse can draft structure only",
+      "sources": [
+        "https://www.instagram.com/reel/DWtiImTD6_C/"
+      ],
+      "why": "Privacy/terms/consent are launch blockers in many regions and app stores.",
+      "steps": "Draft privacy policy, terms and cookie consent matched to actual data collected and target regions; get qualified review where risk warrants; link from footer/signup.",
+      "acceptance": "Pages live and consistent with A42 tracking and actual data use.",
+      "risk": "Muse drafts are not legal advice; do not copy another company’s policy.",
+      "verification_status": "No external claim to verify — region-dependent",
+      "references": [],
+      "verified_on": "2026-12-27"
+    },
+    {
+      "id": "A44",
+      "title": "Set up SEO basics and Search Console (public web only)",
+      "category": "Launch readiness",
+      "timing": "Next",
+      "effort": "S",
+      "effort_hours": "2–3",
+      "impact": "M",
+      "owner": "Muse implements; Amol verifies domain ownership",
+      "sources": [
+        "https://www.instagram.com/reel/DWtiImTD6_C/",
+        "https://www.instagram.com/p/C-2f9VnSx8N/"
+      ],
+      "why": "If users should find it via search, basics must be in place at launch.",
+      "steps": "Titles/meta, sitemap, robots, canonical URLs, social previews; submit to Google Search Console; check indexing of key pages.",
+      "acceptance": "Search Console verified; key pages indexable with correct previews.",
+      "risk": "Irrelevant for private/mobile-only products; SEO results take time.",
+      "verification_status": "Verified — Search Console flow",
+      "references": [
+        "https://developers.google.com/search/docs/monitor-debug/search-console-start",
+        "https://github.com/thedaviddias/Front-End-Checklist"
+      ],
+      "verified_on": "2026-12-27"
+    },
+    {
+      "id": "A45",
+      "title": "Add support/feedback and bug-report channel",
+      "category": "Launch readiness",
+      "timing": "Now",
+      "effort": "S",
+      "effort_hours": "0.5–1",
+      "impact": "M",
+      "owner": "Muse can add; Amol owns inbox",
+      "sources": [
+        "https://www.instagram.com/reel/DWtiImTD6_C/"
+      ],
+      "why": "Early users will find bugs; give them an easy way to tell you.",
+      "steps": "Add contact/support email or form plus in-app bug-report link capturing page/app version; decide response owner and triage into issues.",
+      "acceptance": "Test message arrives and becomes a tracked issue.",
+      "risk": "Public emails attract spam; use a form/filter if needed.",
+      "verification_status": "No external claim to verify",
+      "references": [],
+      "verified_on": "2026-12-27"
+    },
+    {
+      "id": "A46",
+      "title": "Set up domain, DNS, HTTPS and transactional email properly",
+      "category": "Launch readiness",
+      "timing": "Next",
+      "effort": "S",
+      "effort_hours": "2–4",
+      "impact": "M",
+      "owner": "Needs Amol registrar/DNS/email accounts",
+      "sources": [
+        "https://www.instagram.com/reel/DVv4rJ-gAst/",
+        "https://www.instagram.com/reel/DTPskCUDFKC/"
+      ],
+      "why": "Broken DNS/email auth quietly kills signup and deliverability.",
+      "steps": "Configure domain/DNS (e.g. Cloudflare-style), HTTPS everywhere, and email sending (e.g. Resend-style) with SPF/DKIM/DMARC; test verification/reset emails land in inbox.",
+      "acceptance": "Site resolves over HTTPS; auth emails deliver and pass authentication checks.",
+      "risk": "DNS changes can take the site down — change carefully with rollback notes.",
+      "verification_status": "Partly true — domain promo vs renewal, email daily cap",
+      "references": [
+        "https://www.namecheap.com/domains/",
+        "https://resend.com/pricing",
+        "https://www.cloudflare.com/plans"
+      ],
+      "verified_on": "2026-12-27"
+    }
+  ],
+  "verified_on": "2026-12-27",
+  "verification": {
+    "claims_checked": 107,
+    "verdicts": {
+      "Verified": 56,
+      "Partly true": 36,
+      "Unverified": 8,
+      "Misleading or false": 7
+    },
+    "repo_registry_entries": 26,
+    "service_tiers_checked": 17,
+    "detail_file": "VERIFICATION.md"
+  }
+}

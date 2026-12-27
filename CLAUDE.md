@@ -17,6 +17,16 @@ Mobile PRDs live in `/docs/prds/mobile/` and are future-state specs; always insp
 
 ---
 
+## AI Coding & Claude Tools Action Plan (backlog)
+
+`docs/ai-coding-claude-tools-action-plan/` holds a verified proposal backlog
+(46 items, A01–A46) extracted from saved Instagram reels/posts. Start with its
+`README.md`; track selection/progress in its `STATUS.md`. Items are not
+approved work until Amol selects them — do not execute Explore-only items or
+install tools without his approval.
+
+---
+
 ## Tech Stack
 
 | Layer | Tool |

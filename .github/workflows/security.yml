@@ -1,0 +1,58 @@
+name: Security
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "0 4 * * 1"
+
+permissions:
+  contents: read
+
+jobs:
+  # Scans only the commits being added, so old history does not block new work.
+  secrets:
+    runs-on: ubuntu-latest
+    if: github.event_name != 'schedule'
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Scan new commits for secrets
+        uses: trufflesecurity/trufflehog@3dc82c45120c916f3c5bbc5d56f4a75bbb70cb47 # v3.101.0
+        with:
+          version: 3.101.0
+          extra_args: --results=verified,unknown
+
+  # Fails only when a PR brings in a new high or critical vulnerability.
+  # The existing ones are listed by the audit job.
+  dependency-review:
+    runs-on: ubuntu-latest
+    # On a private repo this needs GitHub Advanced Security, so it is skipped there.
+    if: github.event_name == 'pull_request' && !github.event.repository.private
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/dependency-review-action@2031cfc080254a8a887f58cffee85186f0e49e48 # v4.9.0
+        with:
+          fail-on-severity: high
+
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - name: Production dependency audit (report only)
+        run: |
+          npm audit --package-lock-only --omit=dev --json > audit.json || true
+          node -e '
+            const a = require("./audit.json");
+            const rows = Object.values(a.vulnerabilities ?? {}).filter((v) => ["critical", "high"].includes(v.severity));
+            console.log("## Production dependency audit\n\n`" + JSON.stringify(a.metadata?.vulnerabilities ?? a.error) + "`\n");
+            console.log("| Severity | Package | Fix |\n|---|---|---|");
+            for (const v of rows) console.log(`| ${v.severity} | ${v.name} | ${v.fixAvailable ? (v.fixAvailable.isSemVerMajor ? "major upgrade" : "available") : "none"} |`);
+          ' >> "$GITHUB_STEP_SUMMARY"

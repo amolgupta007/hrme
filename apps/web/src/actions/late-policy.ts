@@ -1,5 +1,6 @@
 "use server";
 
+import { checkOrgRefs } from "@/lib/auth/org-refs";
 import { z } from "zod";
 import { revalidatePath } from "next/cache";
 import { getCurrentUser, isAdmin } from "@/lib/current-user";
@@ -130,6 +131,11 @@ export async function upsertLatePolicy(input: z.input<typeof PolicySchema>): Pro
   }
 
   const sb = createAdminSupabase();
+  const refError = await checkOrgRefs(sb, user.orgId, [
+    { table: "departments", ids: targets.filter((t) => t.target_type === "department").map((t) => t.target_id), label: "Department" },
+    { table: "employees", ids: targets.filter((t) => t.target_type === "employee").map((t) => t.target_id), label: "Employee" },
+  ]);
+  if (refError) return { success: false, error: refError };
   const { data: existing } = await sb
     .from("late_policies")
     .select("id, enabled, evaluate_from")

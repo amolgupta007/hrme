@@ -1,5 +1,6 @@
 "use server";
 
+import { checkOrgRefs } from "@/lib/auth/org-refs";
 import { z } from "zod";
 import { revalidatePath } from "next/cache";
 import { createAdminSupabase } from "@/lib/supabase/server";
@@ -157,6 +158,10 @@ export async function addManualPunch(
   const status = autoApprove ? "approved" : "pending";
 
   const sb = createAdminSupabase();
+  const refError = await checkOrgRefs(sb, ctx.user.orgId, [
+    { table: "employees", ids: employeeId, label: "Employee" },
+  ]);
+  if (refError) return { success: false, error: refError };
   const { data, error } = await sb
     .from("attendance_punch_events")
     .insert({

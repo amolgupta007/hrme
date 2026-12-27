@@ -1,3 +1,4 @@
+import { isCronRequest } from "@/lib/auth/cron-auth";
 import { NextResponse } from "next/server";
 import { createAdminSupabase } from "@/lib/supabase/server";
 import { render } from "@react-email/render";
@@ -8,8 +9,7 @@ const DAYS_AHEAD = 7; // alert for courses due within this many days
 
 export async function GET(req: Request) {
   // Verify Vercel Cron secret
-  const authHeader = req.headers.get("authorization");
-  if (authHeader !== `Bearer ${process.env.CRON_SECRET}`) {
+  if (!isCronRequest(req)) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
@@ -90,7 +90,7 @@ export async function GET(req: Request) {
       if (!course) continue;
 
       const emp = empMap.get(enrollment.employee_id);
-      if (!emp) continue;
+      if (!emp || emp.org_id !== enrollment.org_id) continue;
 
       if (!pendingByEmployee[emp.id]) {
         pendingByEmployee[emp.id] = { employee: emp, courses: [] };

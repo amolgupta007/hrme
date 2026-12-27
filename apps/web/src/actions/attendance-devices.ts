@@ -1,5 +1,6 @@
 "use server";
 
+import { checkOrgRefs } from "@/lib/auth/org-refs";
 import { z } from "zod";
 import { randomBytes } from "crypto";
 import { revalidatePath } from "next/cache";
@@ -157,6 +158,10 @@ export async function registerDevice(input: {
   }
 
   const supabase = createAdminSupabase();
+  const refError = await checkOrgRefs(supabase, ctx.user.orgId, [
+    { table: "locations", ids: parsed.data.location_id, label: "Location" },
+  ]);
+  if (refError) return { success: false, error: refError };
   const { data, error } = await supabase
     .from("devices")
     .insert({
@@ -210,6 +215,10 @@ export async function updateDevice(
   if (Object.keys(update).length === 0) return { success: true, data: undefined };
 
   const supabase = createAdminSupabase();
+  const refError = await checkOrgRefs(supabase, ctx.user.orgId, [
+    { table: "locations", ids: patch.location_id, label: "Location" },
+  ]);
+  if (refError) return { success: false, error: refError };
   const { error } = await supabase
     .from("devices")
     .update(update)

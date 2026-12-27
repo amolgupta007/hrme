@@ -1,5 +1,6 @@
 "use server";
 
+import { checkOrgRefs } from "@/lib/auth/org-refs";
 import { createHmac } from "crypto";
 import { revalidatePath } from "next/cache";
 import { waitUntil } from "@vercel/functions";
@@ -18,6 +19,10 @@ export async function toggleIndeedPosting(
   if (!isAdmin(user.role)) return { success: false, error: "Unauthorized" };
 
   const supabase = createAdminSupabase();
+  const refError = await checkOrgRefs(supabase, user.orgId, [
+    { table: "jobs", ids: jobId, label: "Job" },
+  ]);
+  if (refError) return { success: false, error: refError };
   const { error } = await supabase
     .from("jobs")
     .update({

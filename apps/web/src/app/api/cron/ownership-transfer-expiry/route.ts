@@ -1,8 +1,9 @@
+import { isCronRequest } from "@/lib/auth/cron-auth";
 import { NextResponse } from "next/server";
 import { createAdminSupabase } from "@/lib/supabase/server";
 
 export async function GET(req: Request) {
-  if (req.headers.get("authorization") !== `Bearer ${process.env.CRON_SECRET}`) {
+  if (!isCronRequest(req)) {
     return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   }
   const supabase = createAdminSupabase();

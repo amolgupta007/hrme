@@ -1,3 +1,4 @@
+import { isCronRequest } from "@/lib/auth/cron-auth";
 import { NextResponse } from "next/server";
 import { createAdminSupabase } from "@/lib/supabase/server";
 
@@ -6,8 +7,7 @@ import { createAdminSupabase } from "@/lib/supabase/server";
 // Schedule: 0 4 * * * UTC = 09:30 IST (matches the existing nudge crons).
 
 export async function GET(req: Request) {
-  const authHeader = req.headers.get("authorization");
-  if (authHeader !== `Bearer ${process.env.CRON_SECRET}`) {
+  if (!isCronRequest(req)) {
     return new NextResponse("Unauthorized", { status: 401 });
   }
 

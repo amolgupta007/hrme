@@ -13,6 +13,7 @@ import { applicationStageToReferralStatus, type ReferralStatus } from "@/lib/ref
 export async function syncReferralFromApplicationStage(
   applicationId: string,
   applicationStage: string,
+  orgId: string,
 ): Promise<void> {
   try {
     const supabase = createAdminSupabase();
@@ -22,6 +23,7 @@ export async function syncReferralFromApplicationStage(
       .from("candidate_referrals")
       .update({ status: newStatus })
       .eq("application_id", applicationId)
+      .eq("org_id", orgId)
       .not("status", "in", "(rejected,withdrawn,hired)");
   } catch {
     // Intentionally swallow; the hire mutation already succeeded by the time we get here.
@@ -33,6 +35,7 @@ export async function syncReferralFromApplicationStage(
  */
 export async function markReferralRejectedByApplication(
   applicationId: string,
+  orgId: string,
 ): Promise<void> {
   try {
     const supabase = createAdminSupabase();
@@ -40,6 +43,7 @@ export async function markReferralRejectedByApplication(
       .from("candidate_referrals")
       .update({ status: "rejected" })
       .eq("application_id", applicationId)
+      .eq("org_id", orgId)
       .not("status", "in", "(rejected,withdrawn,hired)");
   } catch {
     // swallow

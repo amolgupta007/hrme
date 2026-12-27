@@ -1,3 +1,4 @@
+import { isCronRequest } from "@/lib/auth/cron-auth";
 import { NextResponse } from "next/server";
 import { createAdminSupabase } from "@/lib/supabase/server";
 import { monthBounds } from "@jambahr/shared/attendance/late-eligibility";
@@ -27,7 +28,7 @@ function monthsToReconcile(now = new Date()): string[] {
  * Idempotent — safe to re-run.
  */
 export async function GET(req: Request) {
-  if (req.headers.get("authorization") !== `Bearer ${process.env.CRON_SECRET}`) {
+  if (!isCronRequest(req)) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
   const sb = createAdminSupabase();

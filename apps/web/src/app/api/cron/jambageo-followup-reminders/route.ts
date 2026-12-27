@@ -1,3 +1,4 @@
+import { isCronRequest } from "@/lib/auth/cron-auth";
 import { NextResponse } from "next/server";
 import { render } from "@react-email/render";
 import { createAdminSupabase } from "@/lib/supabase/server";
@@ -7,8 +8,7 @@ import LeadFollowupReminderEmail from "@/components/emails/lead-followup-reminde
 const APP_ORIGIN = process.env.NEXT_PUBLIC_APP_URL ?? "https://jambahr.com";
 
 export async function GET(req: Request) {
-  const auth = req.headers.get("authorization");
-  if (auth !== `Bearer ${process.env.CRON_SECRET}`) {
+  if (!isCronRequest(req)) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 

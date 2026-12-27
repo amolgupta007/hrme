@@ -43,14 +43,14 @@ export async function submitFeedback(
 
   const parsed = submitSchema.safeParse(input);
   if (!parsed.success) {
-    await deleteOrphanScreenshot(input.screenshotPath ?? null);
+    await deleteOrphanScreenshot(input.screenshotPath ?? null, user.orgId);
     return { success: false, error: parsed.error.errors[0]?.message ?? "Invalid input" };
   }
   const data = parsed.data;
 
   // Severity is only valid for bug reports
   if (data.type !== "bug" && data.severity) {
-    await deleteOrphanScreenshot(input.screenshotPath ?? null);
+    await deleteOrphanScreenshot(input.screenshotPath ?? null, user.orgId);
     return { success: false, error: "Severity only applies to bug reports" };
   }
 
@@ -66,7 +66,7 @@ export async function submitFeedback(
     .gte("created_at", windowStart);
 
   if ((count ?? 0) >= RATE_LIMIT_MAX) {
-    await deleteOrphanScreenshot(input.screenshotPath ?? null);
+    await deleteOrphanScreenshot(input.screenshotPath ?? null, user.orgId);
     return { success: false, error: "Too many reports — please wait a few minutes." };
   }
 
@@ -101,7 +101,7 @@ export async function submitFeedback(
     .single();
 
   if (insertErr || !row) {
-    await deleteOrphanScreenshot(input.screenshotPath ?? null);
+    await deleteOrphanScreenshot(input.screenshotPath ?? null, user.orgId);
     return { success: false, error: insertErr?.message ?? "Insert failed" };
   }
 
@@ -370,8 +370,9 @@ export async function updateFeedbackTriage(
   return { success: true, data: undefined };
 }
 
-async function deleteOrphanScreenshot(path: string | null | undefined): Promise<void> {
-  if (!path) return;
+async function deleteOrphanScreenshot(path: unknown, orgId: string): Promise<void> {
+  // The path comes from the browser: only ever delete the caller's own files.
+  if (typeof path !== "string" || !path.startsWith(`${orgId}/`) || path.includes("..")) return;
   try {
     const supabase = createAdminSupabase();
     await supabase.storage.from(SCREENSHOT_BUCKET).remove([path]);

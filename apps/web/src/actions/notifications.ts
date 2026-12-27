@@ -3,7 +3,7 @@
 import { auth } from "@clerk/nextjs/server";
 import { createAdminSupabase } from "@/lib/supabase/server";
 import { getCurrentUser } from "@/lib/current-user";
-import { getPendingObjectivesCount } from "@/actions/objectives";
+import { getPendingObjectivesCount } from "@/lib/objectives/queries";
 import { loadPendingAcksFor } from "@/lib/announcements/pending";
 
 async function getOrgContext() {

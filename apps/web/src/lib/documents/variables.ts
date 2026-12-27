@@ -70,9 +70,9 @@ function readEntityAddress(settings: unknown): string {
  */
 export async function resolveVariablesForEmployee(
   sb: Sb,
-  args: { employeeId: string; issuingEntityId: string; groupId: string | null }
+  args: { employeeId: string; orgId: string; issuingEntityId: string; groupId: string | null }
 ): Promise<Record<string, string>> {
-  const { employeeId, issuingEntityId, groupId } = args;
+  const { employeeId, orgId, issuingEntityId, groupId } = args;
 
   const { data: emp } = await sb
     .from("employees")
@@ -80,11 +80,12 @@ export async function resolveVariablesForEmployee(
       "first_name, last_name, email, designation, employment_type, date_of_joining, department_id"
     )
     .eq("id", employeeId)
+    .eq("org_id", orgId)
     .maybeSingle();
   const e = (emp ?? {}) as Record<string, any>;
 
   const [{ data: sal }, { data: entity }, dept, group] = await Promise.all([
-    sb.from("salary_structures").select("ctc").eq("employee_id", employeeId).maybeSingle(),
+    sb.from("salary_structures").select("ctc").eq("employee_id", employeeId).eq("org_id", orgId).maybeSingle(),
     sb.from("organizations").select("name, settings").eq("id", issuingEntityId).maybeSingle(),
     e.department_id
       ? sb.from("departments").select("name").eq("id", e.department_id).maybeSingle()

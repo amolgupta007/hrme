@@ -42,6 +42,12 @@ export type SyncIdentifiersOpts = {
   role: UserRole;
   /** The employee's already-linked Clerk user id, if any. */
   existingClerkUserId?: string | null;
+  /**
+   * May a missing email/phone be added to the already-linked login? Decide with
+   * `loginBelongsOnlyTo`. Defaults to no: an identifier opens every company the
+   * login belongs to.
+   */
+  mayAttach?: boolean;
 };
 
 export type SyncIdentifiersResult = {
@@ -57,8 +63,11 @@ export type SyncIdentifiersResult = {
  *
  * A phone (or email) sitting in the `employees` table is just app data — Clerk
  * sign-in only finds a user that carries the identifier. This resolves (or
- * creates) the one Clerk user for this person and attaches whichever of
- * email/phone is missing, marked verified (admin-provisioned, so no OTP step).
+ * creates) the one Clerk user for this person. A missing email/phone is added,
+ * marked verified (admin-provisioned, so no OTP step), ONLY to a login already
+ * linked to this employee and only when `mayAttach` is set. A login found by
+ * matching an email or phone is linked but never changed: that would let one
+ * company's admin add their own phone to another person's login.
  *
  * Resolution order: existing linked user → user matching the phone → user
  * matching the email → create a new user. Idempotent: skips identifiers the
@@ -106,7 +115,12 @@ export async function syncEmployeeAuthIdentifiers(
     };
   }
 
-  // 2. User exists — attach whichever identifier it's missing.
+  // 2. User exists. Found by matching, or shared with another company: link only.
+  if (!opts.existingClerkUserId || !opts.mayAttach) {
+    return { clerkUserId: userId, addedPhone: false, addedEmail: false, created: false };
+  }
+
+  // 3. This company's own login — attach whichever identifier it's missing.
   const user = await client.users.getUser(userId);
   let addedPhone = false;
   let addedEmail = false;

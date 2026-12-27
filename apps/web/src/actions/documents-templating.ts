@@ -4,6 +4,7 @@
 // Tenant isolation is app-layer: service-role client + resolveDocScope filters +
 // isAdmin gating (RLS is advisory — CLAUDE.md gotcha #5). Public token actions
 // (ack/decline) intentionally skip auth and validate by token + status only.
+import { checkOrgRefs } from "@/lib/auth/org-refs";
 import { randomBytes } from "crypto";
 import { revalidatePath } from "next/cache";
 import { getCurrentUser, isAdmin } from "@/lib/current-user";
@@ -462,6 +463,16 @@ export async function previewIssuance(input: {
   if (!scope.issuingEntityIds.includes(input.issuingEntityId)) {
     return { success: false, error: "Invalid issuing entity" };
   }
+  const { data: tplRow } = await sb
+    .from("document_templates")
+    .select("org_id, group_id")
+    .eq("id", input.templateId)
+    .maybeSingle();
+  if (!tplRow || !inScope(tplRow as any, scope)) return { success: false, error: "Template not found" };
+  const refError = await checkOrgRefs(sb, user.orgId, [
+    { table: "employees", ids: input.employeeIds, label: "Employee" },
+  ]);
+  if (refError) return { success: false, error: refError };
   const clauses = await loadTemplateClauses(sb, input.templateId);
   if (!clauses.length) return { success: false, error: "Template has no clauses" };
 
@@ -469,6 +480,7 @@ export async function previewIssuance(input: {
   for (const employeeId of input.employeeIds) {
     const base = await resolveVariablesForEmployee(sb, {
       employeeId,
+      orgId: user.orgId,
       issuingEntityId: input.issuingEntityId,
       groupId: scope.groupId,
     });
@@ -498,6 +510,10 @@ export async function issueDocuments(input: {
     return { success: false, error: "Invalid issuing entity" };
   }
   if (!input.employeeIds.length) return { success: false, error: "Select at least one employee" };
+  const refError = await checkOrgRefs(sb, user.orgId, [
+    { table: "employees", ids: input.employeeIds, label: "Employee" },
+  ]);
+  if (refError) return { success: false, error: refError };
 
   const { data: tplRow } = await sb
     .from("document_templates")
@@ -517,6 +533,7 @@ export async function issueDocuments(input: {
   for (const employeeId of input.employeeIds) {
     const base = await resolveVariablesForEmployee(sb, {
       employeeId,
+      orgId: user.orgId,
       issuingEntityId: input.issuingEntityId,
       groupId: scope.groupId,
     });

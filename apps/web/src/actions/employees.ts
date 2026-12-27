@@ -11,6 +11,8 @@ import { employeeSchema } from "@/lib/employees/employee-schema";
 import { employeeIdsSchema, employeeIdsToColumns } from "@/lib/employees/employee-ids";
 import { normalizePhone } from "@/lib/phone";
 import { provisionPhoneOnlyUser, syncEmployeeAuthIdentifiers } from "@/lib/clerk/provision-phone-user";
+import { loginBelongsOnlyTo } from "@/lib/clerk/login-scope";
+import { checkOrgRefs } from "@/lib/auth/org-refs";
 import { sendAccountSetupInvite } from "@/lib/invites/send-account-setup";
 import { sendInvite } from "./invites";
 
@@ -192,6 +194,12 @@ export async function addEmployee(
     };
   }
 
+  const refError = await checkOrgRefs(supabase, typedOrg.id, [
+    { table: "departments", ids: validated.data.departmentId, label: "Department" },
+    { table: "employees", ids: [validated.data.reportingManagerId, validated.data.reportingManager2Id], label: "Reporting manager" },
+  ]);
+  if (refError) return { success: false, error: refError };
+
   const { data, error } = await supabase
     .from("employees")
     .insert({
@@ -306,8 +314,16 @@ export async function updateEmployee(
     .eq("id", id)
     .eq("org_id", orgId)
     .single();
+  // Stop here for another company's id. The update below would match no rows and
+  // report no error, and the sign-in linking after it must never run.
+  if (!existingRow) return { success: false, error: "Employee not found" };
+  const refError = await checkOrgRefs(supabase, orgId, [
+    { table: "departments", ids: validated.data.departmentId, label: "Department" },
+    { table: "employees", ids: [validated.data.reportingManagerId, validated.data.reportingManager2Id], label: "Reporting manager" },
+  ]);
+  if (refError) return { success: false, error: refError };
   const role =
-    (existingRow as { role?: string } | null)?.role === "owner"
+    (existingRow as { role?: string }).role === "owner"
       ? "owner"
       : validated.data.role;
 
@@ -358,18 +374,21 @@ export async function updateEmployee(
         .eq("id", id)
         .eq("org_id", orgId)
         .single();
+      const linkedId = (emp as { clerk_user_id: string | null } | null)?.clerk_user_id ?? null;
       const client = await clerkClient();
       const { clerkUserId } = await syncEmployeeAuthIdentifiers(client, {
         email,
         phoneE164: phone,
         role: validated.data.role,
-        existingClerkUserId: (emp as { clerk_user_id: string | null } | null)?.clerk_user_id ?? null,
+        existingClerkUserId: linkedId,
+        mayAttach: !!linkedId && (await loginBelongsOnlyTo(supabase, linkedId, orgId)),
       });
-      if (clerkUserId && (emp as { clerk_user_id: string | null } | null)?.clerk_user_id !== clerkUserId) {
+      if (clerkUserId && linkedId !== clerkUserId) {
         await supabase
           .from("employees")
           .update({ clerk_user_id: clerkUserId })
-          .eq("id", id);
+          .eq("id", id)
+          .eq("org_id", orgId);
       }
     } catch (syncErr: any) {
       console.warn("Clerk identifier sync failed (non-fatal):", syncErr?.message ?? syncErr);
@@ -544,11 +563,12 @@ export async function backfillAuthIdentifiers(): Promise<
         phoneE164: e.phone,
         role: e.role as UserRole,
         existingClerkUserId: e.clerk_user_id,
+        mayAttach: !!e.clerk_user_id && (await loginBelongsOnlyTo(supabase, e.clerk_user_id, orgId)),
       });
       if (res.addedPhone) addedPhone++;
       if (res.addedEmail) addedEmail++;
       if (res.clerkUserId && res.clerkUserId !== e.clerk_user_id) {
-        await supabase.from("employees").update({ clerk_user_id: res.clerkUserId }).eq("id", e.id);
+        await supabase.from("employees").update({ clerk_user_id: res.clerkUserId }).eq("id", e.id).eq("org_id", orgId);
         updated++;
       }
     } catch (err: any) {

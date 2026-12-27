@@ -1,5 +1,6 @@
 "use server";
 
+import { checkOrgRefs } from "@/lib/auth/org-refs";
 import { z } from "zod";
 import { revalidatePath } from "next/cache";
 import { waitUntil } from "@vercel/functions";
@@ -148,8 +149,12 @@ async function assertAssigneeInScope(
   ctx: NonNullable<Awaited<ReturnType<typeof getJambaGeoContext>>>,
   assigneeId: string | null,
 ): Promise<string | null> {
-  if (isAdmin(ctx.role)) return null; // admin can assign anyone
   if (assigneeId === null) return null; // unassigned allowed
+  const refError = await checkOrgRefs(createAdminSupabase(), ctx.orgId, [
+    { table: "employees", ids: assigneeId, label: "Assignee" },
+  ]);
+  if (refError) return refError;
+  if (isAdmin(ctx.role)) return null; // admin can assign anyone in the org
   if (!ctx.employeeId) return "Employee record missing";
   const dept = await getManagerScopedEmployeeIds(ctx.orgId, ctx.employeeId);
   if (!dept.includes(assigneeId)) return "Assignee is not in your department";
@@ -216,7 +221,7 @@ export async function updateLead(
   const existing = await getLead(id);
   if (!existing.success) return existing;
 
-  if (!isAdmin(ctx.role) && parsed.data.assigned_to !== undefined) {
+  if (parsed.data.assigned_to !== undefined) {
     const scopeErr = await assertAssigneeInScope(ctx, parsed.data.assigned_to ?? null);
     if (scopeErr) return { success: false, error: scopeErr };
   }
@@ -393,6 +398,9 @@ export async function bulkAssignLeads(
   const ctx = await getJambaGeoContext();
   if (!ctx) return { success: false, error: "Not authorized" };
   if (!isAdmin(ctx.role)) return { success: false, error: "Admin only" };
+
+  const scopeErr = await assertAssigneeInScope(ctx, employee_id);
+  if (scopeErr) return { success: false, error: scopeErr };
 
   const sb = createAdminSupabase();
   const { data, error } = await sb

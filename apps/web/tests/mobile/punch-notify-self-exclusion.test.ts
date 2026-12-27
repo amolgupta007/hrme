@@ -81,6 +81,10 @@ function tableProxy(table: string) {
   } else if (table === "attendance_punch_audit") {
     b.insert = () => Promise.resolve({ data: null, error: null });
   } else if (table === "employees") {
+    // checkOrgRefs: every requested id is one of this org's employees.
+    b.in = (_col: string, ids: string[]) => ({
+      eq: () => Promise.resolve({ data: ids.map((id) => ({ id })), error: null }),
+    });
     // The target employee row fetched inside the notify block.
     b.single = () => Promise.resolve({ data: employeesRow, error: null });
   } else if (table === "departments") {

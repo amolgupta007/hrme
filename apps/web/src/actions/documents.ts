@@ -1,5 +1,6 @@
 "use server";
 
+import { checkOrgRefs } from "@/lib/auth/org-refs";
 import { auth, clerkClient } from "@clerk/nextjs/server";
 import { revalidatePath } from "next/cache";
 import { createAdminSupabase } from "@/lib/supabase/server";
@@ -257,6 +258,11 @@ export async function uploadDocument(formData: FormData): Promise<ActionResult<v
   }
 
   const supabase = createAdminSupabase();
+
+  const refError = await checkOrgRefs(supabase, ctx.orgId, [
+    { table: "employees", ids: employeeId, label: "Employee" },
+  ]);
+  if (refError) return { success: false, error: refError };
 
   // Resolve uploader's employee UUID from their Clerk user ID
   const { data: uploader } = await supabase

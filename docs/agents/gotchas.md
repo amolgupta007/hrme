@@ -107,3 +107,5 @@ To add one: take the next number, put the text in the right area file, add a row
 | 100 | Device PINs may be transmitted zero-padded | [biometric-devices](biometric-devices.md) |
 | 101 | Leave-request scoping is enforced server-side in `requestLeave` | [leaves](leaves.md) |
 | 102 | A membership lookup that FAILED must never read as "no membership" | [auth](auth.md) |
+| 103 | A foreign key proves a row exists, not whose it is | [auth](auth.md) |
+| 104 | One login can open several companies | [auth](auth.md) |

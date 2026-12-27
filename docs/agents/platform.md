@@ -3,6 +3,12 @@
 > Covers: Next.js, webpack, Sentry, blog and build traps. Index and universal rules: [`AGENTS.md`](../../AGENTS.md).
 > Text moved unchanged from the old root `CLAUDE.md` on 2026-12-27. Paths starting `src/` are under `apps/web/`.
 
+## Privacy and dependency checks (2026-12-27)
+
+- **Sentry replay** masks text and inputs and blocks media (`sentry.client.config.ts`). Screens show salaries and ID numbers, so keep it that way. A test guards it.
+- **`.github/workflows/security.yml`** scans new commits for secrets, fails a PR that adds a high or critical vulnerable package, and lists existing ones in the run summary.
+- **Dependabot** (`.github/dependabot.yml`) groups weekly minor and patch updates. Next.js majors and Expo/React Native minors are left out on purpose. Do not run a blanket `npm audit fix`: it mixes Expo 58 packages into the Expo 57 app.
+
 ## Gotchas
 
 Numbers are permanent: code comments and migrations cite them. Full index: [`gotchas.md`](gotchas.md).

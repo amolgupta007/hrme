@@ -4,14 +4,19 @@ export async function getOrCreateConversation(args: {
   conversationId: string;
   orgId: string;
   userEmployeeId: string;
-}): Promise<{ id: string; isNew: boolean }> {
+}): Promise<{ id: string; isNew: boolean } | null> {
   const supabase = createAdminSupabase();
-  const { data: existing } = await supabase
+  const { data: existing, error: readError } = await supabase
     .from("assistant_conversations")
-    .select("id")
+    .select("id, org_id, user_employee_id")
     .eq("id", args.conversationId)
     .maybeSingle();
-  if (existing) return { id: existing.id, isNew: false };
+  if (readError) throw readError;
+  if (existing) {
+    // The id comes from the browser: never write into someone else's history.
+    const own = existing.org_id === args.orgId && existing.user_employee_id === args.userEmployeeId;
+    return own ? { id: existing.id, isNew: false } : null;
+  }
 
   const { data, error } = await supabase
     .from("assistant_conversations")

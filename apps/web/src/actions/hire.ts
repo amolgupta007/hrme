@@ -16,6 +16,7 @@ import { canMoveStage, isOwnerOrAdmin } from "@/lib/hire/permissions";
 import { checkOfferToHiredGates } from "@/lib/hire/gates";
 import { waitUntil } from "@vercel/functions";
 import { maybePushJobToIndeed } from "@/lib/indeed/sync";
+import { checkOrgRefs } from "@/lib/auth/org-refs";
 import type { ActionResult } from "@/types";
 
 // ---- Types ----
@@ -210,6 +211,11 @@ export async function createJob(input: z.infer<typeof JobSchema>): Promise<Actio
   if (!parsed.success) return { success: false, error: parsed.error.errors[0].message };
 
   const supabase = createAdminSupabase();
+  const refError = await checkOrgRefs(supabase, user.orgId, [
+    { table: "departments", ids: parsed.data.department_id, label: "Department" },
+    { table: "employees", ids: parsed.data.hiring_manager_id, label: "Hiring manager" },
+  ]);
+  if (refError) return { success: false, error: refError };
   const { data, error } = await supabase
     .from("jobs")
     .insert({
@@ -240,6 +246,12 @@ export async function updateJob(id: string, input: z.infer<typeof JobSchema>): P
   if (!parsed.success) return { success: false, error: parsed.error.errors[0].message };
 
   const supabase = createAdminSupabase();
+  const refError = await checkOrgRefs(supabase, user.orgId, [
+    { table: "jobs", ids: id, label: "Job" },
+    { table: "departments", ids: parsed.data.department_id, label: "Department" },
+    { table: "employees", ids: parsed.data.hiring_manager_id, label: "Hiring manager" },
+  ]);
+  if (refError) return { success: false, error: refError };
   const { error } = await supabase
     .from("jobs")
     .update({
@@ -266,6 +278,10 @@ export async function updateJobStatus(id: string, status: JobStatus): Promise<Ac
   if (!isAdmin(user.role)) return { success: false, error: "Only admins can change job status" };
 
   const supabase = createAdminSupabase();
+  const refError = await checkOrgRefs(supabase, user.orgId, [
+    { table: "jobs", ids: id, label: "Job" },
+  ]);
+  if (refError) return { success: false, error: refError };
   const { error } = await supabase
     .from("jobs")
     .update({ status, updated_at: new Date().toISOString() })
@@ -378,7 +394,7 @@ export async function listApplications(jobId: string): Promise<ActionResult<Appl
   const [{ data: apps, error }, { data: candidates }, { data: job }] = await Promise.all([
     supabase.from("applications").select("*").eq("job_id", jobId).eq("org_id", user.orgId).order("applied_at"),
     supabase.from("candidates").select("id, name, email, resume_url").eq("org_id", user.orgId),
-    supabase.from("jobs").select("title, hiring_manager_id").eq("id", jobId).single(),
+    supabase.from("jobs").select("title, hiring_manager_id").eq("id", jobId).eq("org_id", user.orgId).single(),
   ]);
 
   if (error) return { success: false, error: error.message };
@@ -554,7 +570,7 @@ export async function updateApplicationStage(
     comment,
   });
 
-  await syncReferralFromApplicationStage(id, stage);
+  await syncReferralFromApplicationStage(id, stage, user.orgId);
 
   revalidatePath("/hire/pipeline");
   revalidatePath("/hire/candidates");
@@ -604,7 +620,7 @@ export async function rejectApplication(
     comment: trimmedReason,
   });
 
-  await markReferralRejectedByApplication(id);
+  await markReferralRejectedByApplication(id, user.orgId);
 
   revalidatePath("/hire/pipeline");
   revalidatePath("/hire/candidates");
@@ -634,6 +650,7 @@ export async function bulkUpdateApplicationStage(
 
   const comment = opts?.comment?.trim() || null;
   const rows = (existingRows ?? []) as Array<{ id: string; stage: ApplicationStage }>;
+  if (rows.length !== new Set(ids).size) return { success: false, error: "Candidate not found" };
   const fromMap = new Map(rows.map((r) => [r.id, r.stage]));
 
   const hasBackward = rows.some((r) => computeDirection(r.stage, stage) === "backward");
@@ -650,7 +667,7 @@ export async function bulkUpdateApplicationStage(
 
   // Batch-insert one transition row per id.
   const actorType: "admin" | "manager" = isAdmin(user.role) ? "admin" : "manager";
-  const transitionRows = ids.map((id) => {
+  const transitionRows = rows.map(({ id }) => {
     const fromStage = fromMap.get(id) ?? null;
     const direction = computeDirection(fromStage, stage);
     return {
@@ -670,7 +687,7 @@ export async function bulkUpdateApplicationStage(
     .select("id");
   const transitionIds = ((inserted as Array<{ id: string }> | null) ?? []).map((r) => r.id);
 
-  await Promise.all(ids.map((id) => syncReferralFromApplicationStage(id, stage)));
+  await Promise.all(rows.map((r) => syncReferralFromApplicationStage(r.id, stage, user.orgId)));
 
   revalidatePath("/hire/pipeline");
   revalidatePath("/hire/referrals");
@@ -1179,7 +1196,7 @@ export async function respondToLOI(
       comment: "Candidate accepted the LOI",
     });
 
-    await syncReferralFromApplicationStage(a.id, "shortlisted");
+    await syncReferralFromApplicationStage(a.id, "shortlisted", a.org_id);
 
     // Notify hiring admins (no hiring_manager_id yet — that lands in M5).
     const [{ data: org }, { data: candidate }, { data: job }, { data: admins }] = await Promise.all([
@@ -1261,7 +1278,7 @@ export async function respondToLOI(
     comment: "LOI declined",
   });
 
-  await markReferralRejectedByApplication(a.id);
+  await markReferralRejectedByApplication(a.id, a.org_id);
 
   const [{ data: org2 }, { data: job2 }] = await Promise.all([
     supabase.from("organizations").select("name").eq("id", a.org_id).single(),
@@ -1590,7 +1607,8 @@ export async function listMyInterviews(): Promise<ActionResult<MyInterview[]>> {
     supabase
       .from("applications")
       .select("id, candidate_id, job_id")
-      .in("id", appIds),
+      .in("id", appIds)
+      .eq("org_id", user.orgId),
     supabase
       .from("interview_feedback")
       .select("schedule_id")
@@ -1602,8 +1620,8 @@ export async function listMyInterviews(): Promise<ActionResult<MyInterview[]>> {
   const jobIds = Array.from(new Set((apps ?? []).map((a: any) => a.job_id)));
 
   const [{ data: candidates }, { data: jobs }] = await Promise.all([
-    supabase.from("candidates").select("id, name").in("id", candidateIds.length ? candidateIds : [""]),
-    supabase.from("jobs").select("id, title").in("id", jobIds.length ? jobIds : [""]),
+    supabase.from("candidates").select("id, name").eq("org_id", user.orgId).in("id", candidateIds.length ? candidateIds : [""]),
+    supabase.from("jobs").select("id, title").eq("org_id", user.orgId).in("id", jobIds.length ? jobIds : [""]),
   ]);
 
   const appMap = new Map<string, any>((apps ?? []).map((a: any) => [a.id, a]));
@@ -1682,6 +1700,11 @@ export async function scheduleInterview(input: {
   if (!isAdmin(user.role)) return { success: false, error: "Only admins can schedule interviews" };
 
   const supabase = createAdminSupabase();
+  const refError = await checkOrgRefs(supabase, user.orgId, [
+    { table: "applications", ids: input.application_id, label: "Application" },
+    { table: "employees", ids: input.interviewer_id, label: "Interviewer" },
+  ]);
+  if (refError) return { success: false, error: refError };
   const { data, error } = await supabase
     .from("interview_schedules")
     .insert({
@@ -1856,6 +1879,13 @@ export async function createOffer(input: {
   if (!isAdmin(user.role)) return { success: false, error: "Only admins can create offers" };
 
   const supabase = createAdminSupabase();
+  if (!input.application_id) return { success: false, error: "Application not found" };
+  const refError = await checkOrgRefs(supabase, user.orgId, [
+    { table: "applications", ids: input.application_id, label: "Application" },
+    { table: "departments", ids: input.department_id, label: "Department" },
+    { table: "employees", ids: input.reporting_manager_id, label: "Reporting manager" },
+  ]);
+  if (refError) return { success: false, error: refError };
   const { data, error } = await supabase
     .from("offers")
     .insert({
@@ -1906,6 +1936,11 @@ export async function updateOffer(
     return { success: false, error: "Cannot edit an offer that has been accepted or declined" };
   }
 
+  const refError = await checkOrgRefs(supabase, user.orgId, [
+    { table: "departments", ids: input.department_id, label: "Department" },
+    { table: "employees", ids: input.reporting_manager_id, label: "Reporting manager" },
+  ]);
+  if (refError) return { success: false, error: refError };
   const { error } = await supabase
     .from("offers")
     .update({
@@ -1972,7 +2007,9 @@ export async function sendOffer(offerId: string): Promise<ActionResult<void>> {
     .from("applications")
     .select("candidate_id")
     .eq("id", (offer as any).application_id)
+    .eq("org_id", user.orgId)
     .single();
+  if (!app) return { success: false, error: "Application not found" };
 
   const [{ data: candidate }, { data: org }] = await Promise.all([
     supabase.from("candidates").select("name, email").eq("id", (app as any)?.candidate_id).single(),
@@ -2040,6 +2077,7 @@ export async function getOfferByToken(token: string): Promise<ActionResult<{ off
     .from("applications")
     .select("candidate_id, job_id")
     .eq("id", (offer as any).application_id)
+    .eq("org_id", (offer as any).org_id)
     .single();
 
   const [{ data: candidate }, { data: job }, { data: org }] = await Promise.all([
@@ -2089,7 +2127,8 @@ export async function respondToOffer(
     await supabase
       .from("applications")
       .update({ stage: "hired", updated_at: new Date().toISOString() })
-      .eq("id", (offer as any).application_id);
+      .eq("id", (offer as any).application_id)
+      .eq("org_id", (offer as any).org_id);
   }
 
   return { success: true, data: undefined };
@@ -2180,6 +2219,14 @@ export async function convertOfferToHire(
   const firstName = nameParts[0] ?? "Employee";
   const lastName = nameParts.slice(1).join(" ") || ".";
 
+  // Ownership only moves through the Transfer Ownership flow.
+  if (!["admin", "manager", "employee"].includes(payload.role)) return { success: false, error: "Invalid role" };
+  const refError = await checkOrgRefs(supabase, o.id, [
+    { table: "departments", ids: payload.departmentId, label: "Department" },
+    { table: "employees", ids: payload.reportingManagerId, label: "Reporting manager" },
+  ]);
+  if (refError) return { success: false, error: refError };
+
   const { data: emp, error: insertErr } = await supabase
     .from("employees")
     .insert({
@@ -2225,7 +2272,7 @@ export async function convertOfferToHire(
     comment: `Converted to employee ${firstName} ${lastName}`,
   });
 
-  await syncReferralFromApplicationStage(applicationId, "hired");
+  await syncReferralFromApplicationStage(applicationId, "hired", o.id);
 
   // Send the account-setup email so the new hire can sign in and auto-link on
   // first sign-in (Clerk org invitations are gone). Best-effort, non-fatal.
@@ -2309,6 +2356,7 @@ export async function revokeOffer(
       .from("applications")
       .select("candidate_id, job_id")
       .eq("id", offer.application_id)
+      .eq("org_id", user.orgId)
       .single();
     if (app) {
       const [{ data: cand }, { data: org }] = await Promise.all([

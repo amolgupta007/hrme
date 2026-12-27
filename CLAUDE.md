@@ -21,7 +21,7 @@ Mobile PRDs live in `/docs/prds/mobile/` and are future-state specs; always insp
 
 `docs/ai-coding-claude-tools-action-plan/` holds a verified proposal backlog
 (46 items, A01–A46) extracted from saved Instagram reels/posts. Start with its
-`README.md`; track selection/progress in its `STATUS.md`. Items are not
+`README.md`; track selection/progress in its `STATUS.md`. Each item's "JambaHR reality" line overrides its generic text. Items are not
 approved work until Amol selects them — do not execute Explore-only items or
 install tools without his approval.
 
@@ -58,7 +58,7 @@ install tools without his approval.
 ```
 jambahr/  (repo root)
 ├── apps/web/             # the entire Next.js app — src/, public/, tests/, scripts/,
-│                         #   eslint-rules/, next.config.js, vercel.json (18 crons), sentry configs
+│                         #   eslint-rules/, next.config.js, vercel.json (19 crons), sentry configs
 ├── apps/mobile/          # Expo SDK 57 + expo-router + NativeWind shell (Phase C, 2026-07-05):
 │                         #   Clerk sign-in → BFF /api/mobile/* (Bearer + X-Org-Id) — NO direct
 │                         #   Supabase from mobile, ever. Tokens from @jambahr/config/tokens.
@@ -713,7 +713,7 @@ Per-org reminders: people who haven't clocked in by a set time, and people still
 - **Settings** at `organizations.settings.attendance.reminders` (`enabled`, `clock_in_enabled/time`, `clock_out_enabled/time`, `email`, `in_app`, `excluded_employee_ids`), edited in Settings → Attendance → **Clock-in & clock-out reminders** (`attendance-reminders-card.tsx`, self-loading). Off by default; defaults 10:15 / 19:30 IST, 5-minute steps.
 - **Rules** (pure, `@jambahr/shared/attendance/reminders`): clock-in → working day for them (effective week-off + non-optional holidays via `loadNonWorkingDates`), no approved leave covering today (full OR half), not excluded, no clock-in yet. Clock-out → still clocked in (open session), any day. In `web_app` timekeeping a device badge is not a clock-in, so badged-but-not-clocked-in staff ARE reminded.
 - **Job**: `/api/cron/attendance-reminders` (POST/GET, Bearer `ATTENDANCE_REMINDERS_SECRET` or `CRON_SECRET`) → `runAttendanceReminders` (`src/lib/attendance/reminders-dispatch.ts`, plain module — gotcha #85). Fires from the configured time for 60 minutes (catch-up after an outage), never later. Each (employee, IST date, kind) is **claimed in `attendance_reminder_log` before sending** (upsert ON CONFLICT DO NOTHING RETURNING) → never twice. A failed week-off/leave/attendance read skips that org (never "spam everyone").
-- **Scheduled by Supabase pg_cron, NOT vercel.json**: Vercel Hobby crons run once a day, anywhere in the hour — useless for "10:15". pg_cron + pg_net POST the endpoint every 5 minutes; the secret lives in Supabase Vault (`attendance_reminders_secret`). If reminders stop, check `cron.job_run_details` and `net._http_response`, not Vercel.
+- **Scheduled by Supabase pg_cron, NOT vercel.json**: chosen when the project was on Vercel Hobby, whose crons run once a day, anywhere in the hour (the team is on Pro as of 2026-12-27). pg_cron + pg_net POST the endpoint every 5 minutes; the secret lives in Supabase Vault (`attendance_reminders_secret`). If reminders stop, check `cron.job_run_details` and `net._http_response`, not Vercel.
 - **Web bell**: `getMyAttendanceReminder()` (in `src/actions/attendance-reminders.ts`) runs in the dashboard layout; `activeReminderFor` shows the item from the reminder time until they act (no 60-min limit). Fails to `null`, never blocks a page.
 - **Migration 125** (applied live 2026-10-15): `attendance_reminder_log` + `'attendance_reminder'` added to `notifications_type_check`.
 - **Gotcha:** `notifications.type` has a CHECK list (105 → 106 → 111 → 125). A new notification type MUST be added there, and supabase-js returns the violation as `{ error }` rather than throwing — an unchecked insert drops every row silently.
@@ -1234,7 +1234,7 @@ Primary: teal `172 50% 36%`. Accent: warm orange `32 95% 52%`. Use CSS variables
 | `/api/cron/webhook-events-cleanup` | `0 5 * * 0` | Sun 10:30am | Drop `webhook_events` rows older than 30 days |
 | `/api/cron/attendance-auto-clockout` | `30 18 * * *` | 12:00am | Close attendance shifts where employee forgot to clock out (uses per-org `standard_workday_hours`, capped at 23:59 of the same date; sets `auto_closed=true`, `source='auto_close'`) |
 | `/api/cron/social-agent-generate` | `0 4 * * 1,3,5` | Mon/Wed/Fri 9:30am | Generate one LinkedIn draft via Claude + Cloudflare Flux. Gated on `SOCIAL_AGENT_ENABLED=true`. |
-| `/api/cron/social-agent-publish-check` | `0 5 * * *` | 10:30am | Reconcile Buffer post statuses → DB; mark `published`/`failed` and email on failure. (Daily — Vercel Hobby plan limits crons to once-per-day; inline reconciliation on page-load is a future improvement.) |
+| `/api/cron/social-agent-publish-check` | `0 5 * * *` | 10:30am | Reconcile Buffer post statuses → DB; mark `published`/`failed` and email on failure. (Daily — set when Vercel Hobby limited crons to once-per-day; the team is on Pro as of 2026-12-27; inline reconciliation on page-load is a future improvement.) |
 | `/api/cron/loi-expiry` | `15 4 * * *` | 9:45am | M4 — flips JambaHire `applications.loi_status` from `pending` to `expired` where `loi_expires_at < now()`. No email sent on expiry (admin can resend from the card). |
 | `/api/cron/jambageo-followup-reminders` | `30 3 * * *` | 9:00am | Email staff with `leads.follow_up_date = today` (one digest per recipient) |
 | `/api/cron/jambageo-retention-sweep` | `0 19 * * *` | 12:30am | Delete `location_pings` older than per-employee retention (Phase 1 no-op; ready for Phase 2 mobile pings) |

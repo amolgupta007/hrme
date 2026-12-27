@@ -8,13 +8,15 @@ day to ~2 days, L ≈ multi-day. Select by ID.
 This document is self-contained: each item states what the reel(s) said
 (paraphrased), what internet verification found with reference links,
 prerequisites, implementation steps an agent can follow without the reel,
-example commands/config (labelled examples — adapt to the actual stack, which
-is still unknown), pitfalls, acceptance tests, and rollback. Source digests:
+example commands/config (labelled examples — adapt to the JambaHR stack in
+`CLAUDE.md`), pitfalls, acceptance tests, and rollback. Source digests:
 [SOURCES.md](SOURCES.md). Claim-by-claim verdicts: [VERIFICATION.md](VERIFICATION.md).
 
 **Standing rules for whoever executes this backlog**
-- Project/stack/repo are not yet named; GitHub OAuth is authorised but repo
-  selection/access is unverified. Do not invent the project; mark unknowns.
+- The project is JambaHR: Next.js 14.2, Clerk, Supabase, Razorpay, Resend,
+  Sentry, PostHog, Vercel, Expo mobile app. The original text was written
+  without repo access. Where it conflicts with an item's **JambaHR reality**
+  line, that line wins. Its priority also replaces the generic Timing.
 - Nothing here authorises installing third-party code. Every plugin/skill/MCP
   server/proxy goes through A05 vetting and Amol's approval first.
 - Reel numbers (users, ms, %, stars) are illustrative unless VERIFICATION.md
@@ -26,6 +28,7 @@ is still unknown), pitfalls, acceptance tests, and rollback. Source digests:
 
 ### A01 — Create AGENTS.md as the agent onboarding doc
 - **Timing:** Now · **Effort:** S (~1–2h) · **Impact:** H · **Sources:** S16, S01
+- **JambaHR reality (checked 2026-12-27):** **Partial** · priority **Next**. `CLAUDE.md` already does this job but is ~186 KB / 1,446 lines, against a <200-line target. The work is a split, not a new file: see the reworked steps below.
 - **Context:** S16 says add four docs before prompting so the agent stops
   guessing; AGENTS.md is the onboarding/rules file read every session, pointing
   at PRD/ARCHITECTURE/DESIGN_SYSTEM, with commands and ask-before-breaking
@@ -42,27 +45,33 @@ is still unknown), pitfalls, acceptance tests, and rollback. Source digests:
   Refs: https://code.claude.com/docs/en/memory ·
   https://code.claude.com/docs/en/features-overview
 - **Prerequisites:** repo access; real run/test/build commands verified by running them.
-- **Steps:** 1) Inventory structure, commands, conventions, no-go areas.
-  2) Decide file layout: `AGENTS.md` (shared across agents) + `CLAUDE.md`
-  containing `@AGENTS.md` plus Claude-specific notes. 3) Write: purpose,
-  read-first pointers to PRD/ARCHITECTURE/DESIGN_SYSTEM, commands table,
-  conventions, secret-handling rule, ask-before-breaking-changes rule, how to
-  verify work. 4) Add hard guardrails as hooks/permissions in
-  `.claude/settings.json`, not prose. 5) Verify loading with `/context all`
-  and `claude --version`.
-- **Example:** `CLAUDE.md` → `@AGENTS.md` then project notes. AGENTS.md
-  skeleton: `# Project` / `## Read first` / `## Commands` (dev/test/build/lint)
-  / `## Rules` / `## Never` (commit secrets, edit generated files, bypass tests).
+- **Steps (reworked for JambaHR):** 1) `AGENTS.md` at the root, under 200
+  lines: what the product is, commands, version pins, the rules that apply to
+  every task (org scoping, server-action guards, no secrets or helpers
+  exported from `"use server"`, migrations before code), and an index of
+  "working on X → read `docs/agents/X.md`". 2) `CLAUDE.md` becomes
+  `@AGENTS.md` plus a few Claude-only notes. 3) Move each module section,
+  **with its own gotchas**, to one file in `docs/agents/` (payroll,
+  attendance, auth, mobile, hire, geo, assistant, documents …). 4) Add short
+  `.claude/rules/<area>.md` files with `paths:` that load when Claude opens
+  matching code and say to read the matching `docs/agents/` file. 5) Move
+  shipped-history detail to `docs/changelog/`. 6) Put rules that must never
+  break into tests, lint, hooks or permissions. 7) Add a CI check on file size
+  and dead links. Move text verbatim first; trim in a later PR.
+- **Example:** `.claude/rules/payroll.md` with
+  `paths: ["apps/web/src/lib/payroll/**", "packages/shared/src/payroll/**"]`.
 - **Pitfalls:** wrong commands mislead every future session; >200 lines hurts
   adherence; symlink instead of import breaks Edit/Write and Windows clones.
-- **Acceptance/test:** fresh agent session states how to run/test and where
+- **Acceptance/test:** every old gotcha is findable in exactly one new file;
+  a fresh session asked about payroll opens the payroll doc unprompted; it states how to run/test and where
   code belongs without extra prompting; `/context all` lists the memory files.
 - **Rollback:** delete/revert the files; no runtime effect.
 - **Risk/deps:** depends on repo truth; wrong docs are worse than none.
-- **Owner:** Muse drafts once repo connected; Amol confirms commands/rules.
+- **Owner:** Agent drafts once repo connected; Amol confirms commands/rules.
 
 ### A02 — Write PRD.md (what, who, success metrics)
 - **Timing:** Now · **Effort:** M (~2–3h) · **Impact:** H · **Sources:** S16
+- **JambaHR reality (checked 2026-12-27):** **In place** · priority **Park**. `PRODUCT.md` plus per-feature PRDs in `docs/prds/` cover this. No single PRD.md needed.
 - **Context:** S16's PRD example (portfolio-site builder) covers overview,
   target users, core features, success metrics (users, time-to-create,
   satisfaction). Purpose: scope boundary so agents don't invent features.
@@ -83,10 +92,11 @@ is still unknown), pitfalls, acceptance tests, and rollback. Source digests:
 - **Rollback:** doc-only; revert freely. Keep dated versions in git history.
 - **Risk/deps:** product decisions are Amol's; stale PRD misleads agents —
   review when scope changes.
-- **Owner:** needs Amol decisions; Muse drafts and asks questions.
+- **Owner:** needs Amol decisions; Agent drafts and asks questions.
 
 ### A03 — Write ARCHITECTURE.md (stack, data flow, services)
 - **Timing:** Now · **Effort:** M (~2–4h) · **Impact:** H · **Sources:** S16, S06, S09
+- **JambaHR reality (checked 2026-12-27):** **Partial** · priority **Next**. The content exists inside `CLAUDE.md` (structure, schema, auth, crons). Move it to its own doc as part of A01; do not write it from scratch.
 - **Context:** S16's example maps React/Next.js + Node/Express + PostgreSQL,
   REST, JWT/Clerk, Prisma, Stripe, Sentry, PostHog, structure, data flow,
   scalability notes. S06/S09 supply candidate stacks (13-service web stack;
@@ -111,10 +121,11 @@ is still unknown), pitfalls, acceptance tests, and rollback. Source digests:
   contributor/agent can trace one request end to end from the doc.
 - **Rollback:** doc-only.
 - **Risk/deps:** needs hosting/service truth from Amol.
-- **Owner:** Muse drafts from repo; Amol confirms hosting/services.
+- **Owner:** Agent drafts from repo; Amol confirms hosting/services.
 
 ### A04 — Write DESIGN_SYSTEM.md (tokens and components)
 - **Timing:** Next · **Effort:** M (~2–4h) · **Impact:** M · **Sources:** S16, S05, S12, S08
+- **JambaHR reality (checked 2026-12-27):** **Partial** · priority **Park**. Tokens live in `@jambahr/config/tokens` with a drift test against the web theme; mobile spec in `docs/design/mobile/`. Missing: web component usage rules.
 - **Context:** S16 shows colours, Inter type scale (H1 32/H2 24/body 16), 4px
   spacing, components, radii, breakpoints 640/768/1024/1280. S05/S12/S08
   design skills (Taste, Impeccable, Hallmark, UI/UX Pro Max) promise to fix
@@ -141,10 +152,11 @@ is still unknown), pitfalls, acceptance tests, and rollback. Source digests:
 - **Acceptance/test:** new screens use documented tokens; spot-check 3 screens.
 - **Rollback:** doc-only; token code changes revert via PR.
 - **Risk/deps:** only worth it with a real UI.
-- **Owner:** Muse drafts from UI; Amol approves look.
+- **Owner:** Agent drafts from UI; Amol approves look.
 
 ### A05 — Vet, then adopt at most one Claude plugin/skill at a time
 - **Timing:** Now · **Effort:** S (~1–2h per candidate) · **Impact:** H · **Sources:** S08, S17, S12, S05, S18
+- **JambaHR reality (checked 2026-12-27):** **Applies** · priority **Park**. Process rule, applies whenever a tool is proposed. The Superpowers methodology is already in use (`docs/superpowers/`); do not add a second one.
 - **Context:** Reels push dozens of installable skills (S17 lists 30; its best
   advice is pick one row, add one). Each is code/prompts running with repo
   access; star counts are popularity, not safety.
@@ -180,10 +192,11 @@ is still unknown), pitfalls, acceptance tests, and rollback. Source digests:
 - **Rollback:** documented uninstall + remove hooks/settings entries; verify
   with `/context all` that nothing still loads.
 - **Risk/deps:** supply-chain and prompt-injection risk; context/token cost.
-- **Owner:** Muse researches; Amol approves any install.
+- **Owner:** Agent researches; Amol approves any install.
 
 ### A06 — Set up a lightweight spec → build → review workflow
 - **Timing:** Next · **Effort:** M (~3–6h) · **Impact:** H · **Sources:** S14, S08, S01
+- **JambaHR reality (checked 2026-12-27):** **In place** · priority **Park**. Spec → plan → build → review already runs through `docs/superpowers/specs` and `plans`. Optional gap: a PR template.
 - **Context:** S14's sponsored "software factory" is a DIY pattern: `/factory`
   orchestrator skill, spec-writer → builder → four parallel reviewers
   (security/UX/UI/code) → human escalation, single-writer `board.json`. S08's
@@ -211,10 +224,11 @@ is still unknown), pitfalls, acceptance tests, and rollback. Source digests:
   approval and cost recorded.
 - **Rollback:** remove skill/agent files; PR template revert.
 - **Risk/deps:** sponsored-demo results unproven for this project.
-- **Owner:** Muse sets up; Amol is final approver.
+- **Owner:** Agent sets up; Amol is final approver.
 
 ### A07 — Evaluate persistent-memory / context-compression tools
 - **Timing:** Explore-only · **Effort:** M (~2–4h) · **Impact:** M · **Sources:** S05, S08, S17, S18
+- **JambaHR reality (checked 2026-12-27):** **Not started** · priority **Park**. Do A01 first; built-in memory plus a smaller instruction file may remove the need.
 - **Context:** claude-mem (S05/S08/S18) promises cross-session memory; Headroom
   (S18/S17) promises context compression; Task Observer (S18) promises
   self-improving skills.
@@ -241,6 +255,7 @@ is still unknown), pitfalls, acceptance tests, and rollback. Source digests:
 
 ### A08 — Assess model-routing / "unlimited usage" plugins — do not adopt blindly
 - **Timing:** Explore-only · **Effort:** S (~1–2h) · **Impact:** L · **Sources:** S18
+- **JambaHR reality (checked 2026-12-27):** **Not started** · priority **Park**. Recommend rejecting: it would send code for a payroll product to third-party model providers.
 - **Context:** S18 claims OmniRoute gives almost unlimited usage via 200+
   providers and up to 1.6B free tokens/month by auto-switching models.
 - **Verified facts:** claim is **Misleading or false**. Project retracted the
@@ -266,6 +281,7 @@ is still unknown), pitfalls, acceptance tests, and rollback. Source digests:
 
 ### A09 — Trial Chrome Modern Web Guidance skill (web projects only)
 - **Timing:** Now (upgraded from Next after verification; web only) · **Effort:** S (~1–3h) · **Impact:** M · **Sources:** S13
+- **JambaHR reality (checked 2026-12-27):** **Not started** · priority **Park**. Lowered from Now: UI is Radix-based, so native dialog/popover guidance has limited value here. Optional trial.
 - **Context:** S13: agents default to legacy JS; Google's skill pack teaches
   modern platform features (dialog, popover, anchor positioning). Creator demo
   cut a menu from 195 lines/22 listeners to native popover; vendor eval
@@ -291,10 +307,11 @@ is still unknown), pitfalls, acceptance tests, and rollback. Source digests:
 - **Acceptance/test:** before/after note on one component with keep/drop call.
 - **Rollback:** uninstall skill; remove `.mwgrc` if added solely for this.
 - **Risk/deps:** extra token/time per task; telemetry if misconfigured.
-- **Owner:** Muse trials after A05; Amol approves install.
+- **Owner:** Agent trials after A05; Amol approves install.
 
 ### A10 — Trial one design skill against DESIGN_SYSTEM.md
 - **Timing:** Next · **Effort:** M (~2–4h) · **Impact:** M · **Sources:** S05, S12, S08, S17
+- **JambaHR reality (checked 2026-12-27):** **Not started** · priority **Park**. Only alongside a real redesign.
 - **Context:** Taste, Impeccable, Hallmark, UI/UX Pro Max all promise less
   generic UI (S05/S12/S08/S17). Installing several creates conflicting rules.
 - **Verified facts:** all real; division of labour — UI/UX Pro Max for
@@ -312,10 +329,11 @@ is still unknown), pitfalls, acceptance tests, and rollback. Source digests:
 - **Acceptance/test:** one-screen before/after + keep/drop decision.
 - **Rollback:** uninstall skill; revert branch.
 - **Risk/deps:** taste is subjective; licence/prompt content check.
-- **Owner:** Muse trials after A05; Amol judges look.
+- **Owner:** Agent trials after A05; Amol judges look.
 
 ### A11 — Evaluate agent-browser options (Obscura vs agent-browser vs Playwright)
 - **Timing:** Explore-only · **Effort:** M (~3–5h) · **Impact:** M · **Sources:** S15, S05
+- **JambaHR reality (checked 2026-12-27):** **Not started** · priority **Park**. Playwright covers current needs.
 - **Context:** S15 promotes Obscura (Rust headless browser, MCP, "~10× faster
   than Chrome"); S05 promotes Vercel's agent-browser over Playwright.
 - **Verified facts:** Obscura real (Apache-2.0, ~45k★) but speed is a vendor
@@ -336,10 +354,11 @@ is still unknown), pitfalls, acceptance tests, and rollback. Source digests:
 - **Acceptance/test:** benchmark note with real timings + security decision.
 - **Rollback:** remove tool/MCP config; revoke sessions used.
 - **Risk/deps:** browser agents are a credential risk.
-- **Owner:** Muse evaluates; Amol approves credentialled browsing.
+- **Owner:** Agent evaluates; Amol approves credentialled browsing.
 
 ### A12 — Pilot multi-device mobile agent testing (mobile projects only)
 - **Timing:** Later (Next only if a mobile app exists) · **Effort:** M (~4–8h) · **Impact:** M · **Sources:** S19
+- **JambaHR reality (checked 2026-12-27):** **Prerequisite met** · priority **Park**. A mobile app exists (`apps/mobile`, Expo) with one Maestro smoke flow. Deterministic flows come first.
 - **Context:** S19: `pierridotite/mobile-agent-testers` runs 20 Claude Code
   agents on simulators/emulators via GitHub Actions, persona bug reports with
   screenshots; LocalSend run found 46 distinct bugs in 69 min.
@@ -364,6 +383,7 @@ is still unknown), pitfalls, acceptance tests, and rollback. Source digests:
 
 ### A13 — Evaluate automation/knowledge utilities only against a named use case
 - **Timing:** Explore-only · **Effort:** M (~2–6h each) · **Impact:** L · **Sources:** S08, S12
+- **JambaHR reality (checked 2026-12-27):** **Not started** · priority **Park**. No named use case yet.
 - **Context:** S08/S12 candidates: Obsidian Skills, n8n-MCP, Onyx company
   knowledge, Last 30 Days research, Scrapling, Diagram Design, Humanizer,
   REA reverse engineering, plus S17's Graphify/Agent Reach/Understand
@@ -393,6 +413,7 @@ is still unknown), pitfalls, acceptance tests, and rollback. Source digests:
 
 ### A14 — Curate a small reference shelf instead of collecting repos
 - **Timing:** Later · **Effort:** S (~1–2h) · **Impact:** L · **Sources:** S02, S08, S11, S01
+- **JambaHR reality (checked 2026-12-27):** **Not started** · priority **Park**. Low value.
 - **Context:** S02's eight learning repos, S08's Awesome Claude Code directory,
   S11's 700+ Opus video prompts, S01's four videos.
 - **Verified facts:** all eight S02 repos exist; licences vary — developer-
@@ -411,12 +432,13 @@ is still unknown), pitfalls, acceptance tests, and rollback. Source digests:
 - **Acceptance/test:** reference list with purpose per link.
 - **Rollback:** doc-only.
 - **Risk/deps:** low direct value if untied to a task.
-- **Owner:** Muse curates; Amol picks topics.
+- **Owner:** Agent curates; Amol picks topics.
 
 ## Security & auth
 
 ### A15 — Audit secrets: keys server-only, nothing committed
 - **Timing:** Now · **Effort:** S (~1–2h) · **Impact:** H · **Sources:** S20, S03, S16
+- **JambaHR reality (checked 2026-12-27):** **Needs action** · priority **Critical**. Do first. Full git history must be scanned, not just the current tree. Handle findings privately with Amol: never record them in this repo, its issues or PRs. Rotation, not deletion, is the fix. Also review whether client records in `docs/clients/` belong here.
 - **Context:** S20 secure set includes server-side keys; S03 adds secret
   scanning on PRs; S16 template says never expose API keys.
 - **Verified facts:** TruffleHog OSS (AGPL-3.0) scans git/GitHub for 800+
@@ -443,17 +465,21 @@ is still unknown), pitfalls, acceptance tests, and rollback. Source digests:
 - **Rollback:** restore previous env values if rotation breaks a deploy —
   then re-rotate correctly; never roll back to a compromised key in prod.
 - **Risk/deps:** coordination with deploy/hosting.
-- **Owner:** Muse audits repo; Amol rotates/revokes keys.
+- **Owner:** Agent audits repo; Amol rotates/revokes keys.
 
 ### A16 — Test and fix core auth flows end to end
 - **Timing:** Next · **Effort:** M (~3–6h) · **Impact:** H · **Sources:** S04, S06, S09
+- **JambaHR reality (checked 2026-12-27):** **Partial** · priority **Next**. Auth is **Clerk** (email code, phone OTP via MSG91, optional password). This item means testing the Clerk flows, including phone-only staff and multi-org logins. It is **not** a move to Supabase Auth; see the note below.
 - **Context:** S04 auth section: signup/login, email verification, password
   reset, OAuth, rate limiting. S06/S09 stacks imply Clerk and/or Supabase Auth.
 - **Verified facts:** Supabase Auth is included (50k MAU free) with RLS
   integration; Clerk free (50k retained users) adds prebuilt UI/orgs but no
-  MFA/passkeys/SSO and keeps branding. Default: **Supabase Auth alone**
-  unless B2B orgs/SSO/prebuilt UI require Clerk *instead of*, not as well as
-  (split identity = JWT/RLS plumbing). Refs: https://supabase.com/pricing ·
+  MFA/passkeys/SSO and keeps branding. The reels' "Supabase Auth alone"
+  default is advice for a **new** app and does not apply here. JambaHR runs on
+  Clerk only, so identity is not split. A separate, unstarted plan to move to
+  Supabase Auth exists
+  (`docs/superpowers/plans/2026-08-14-clerk-to-supabase-auth-migration.md`);
+  it is its own project and needs its own go-ahead. Refs: https://supabase.com/pricing ·
   https://clerk.com/pricing
 - **Prerequisites:** staging environment; test accounts; email/OAuth provider
   credentials and redirect URLs.
@@ -467,10 +493,11 @@ is still unknown), pitfalls, acceptance tests, and rollback. Source digests:
 - **Rollback:** auth changes behind flag/branch; keep previous provider config
   until verified.
 - **Risk/deps:** provider credentials; email deliverability (A46).
-- **Owner:** Muse tests/fixes; Amol provides test accounts.
+- **Owner:** Agent tests/fixes; Amol provides test accounts.
 
 ### A17 — Audit password hashing and session-cookie settings
 - **Timing:** Next · **Effort:** S (~1–3h) · **Impact:** H · **Sources:** S20
+- **JambaHR reality (checked 2026-12-27):** **Mostly in place** · priority **Park**. Clerk owns password hashing and sessions; there is no in-house hashing to audit. Remaining: review the separate superadmin cookie login.
 - **Context:** S20 secure set: Argon2id hashing, secure cookies (HttpOnly
   called out).
 - **Verified facts:** OWASP Password Storage: Argon2id first choice, minimum
@@ -494,10 +521,11 @@ is still unknown), pitfalls, acceptance tests, and rollback. Source digests:
 - **Rollback:** revert cookie config; hashing migration is forward-only —
   keep verifier support for old hashes until all users migrated.
 - **Risk/deps:** logout/migration impact.
-- **Owner:** Muse audits; Amol approves auth changes.
+- **Owner:** Agent audits; Amol approves auth changes.
 
 ### A18 — Add RBAC and tenant-isolation (IDOR) tests
 - **Timing:** Next · **Effort:** M (~4–8h) · **Impact:** H · **Sources:** S20, S03
+- **JambaHR reality (checked 2026-12-27):** **Partial** · priority **Critical**. All server code uses the Supabase service-role client, which bypasses RLS, so the `org_id` filter in application code is the **only** tenant barrier. Some cross-org tests exist (attendance, holidays, mobile, payroll, reports); coverage is not systematic across the 67 action files.
 - **Context:** S20: implement RBAC. S03: tamper user ID, tenant ID and role
   claim in Burp; if it works, authorisation/RLS is not protecting data.
 - **Verified facts:** scanners miss broken access control/IDOR — manual/
@@ -520,10 +548,11 @@ is still unknown), pitfalls, acceptance tests, and rollback. Source digests:
 - **Acceptance/test:** cross-user tests fail closed in CI.
 - **Rollback:** revert permission changes via PR; keep tests (they document intent).
 - **Risk/deps:** needs clear role model.
-- **Owner:** Muse implements/tests; Amol defines roles.
+- **Owner:** Agent implements/tests; Amol defines roles.
 
 ### A19 — Harden input handling: validation, SQL injection, XSS
 - **Timing:** Next · **Effort:** M (~3–6h) · **Impact:** H · **Sources:** S20, S03, S16
+- **JambaHR reality (checked 2026-12-27):** **Mostly in place** · priority **Park**. No raw SQL client; queries go through supabase-js. The one free-text `.or()` filter strips structural characters. `dangerouslySetInnerHTML` only renders content from the repo. Remaining: 39 of 67 action files import Zod; review the rest.
 - **Context:** S20: prevent SQL injection, validate inputs. S03: ZAP probes
   injection/XSS class flaws. S16 template: validate inputs.
 - **Verified facts:** OWASP SQLi prevention: parameterised queries separate
@@ -547,10 +576,11 @@ is still unknown), pitfalls, acceptance tests, and rollback. Source digests:
   rejected safely; real user data shapes still pass.
 - **Rollback:** revert per-endpoint; keep validation tests.
 - **Risk/deps:** breaking legitimate input — test with realistic data.
-- **Owner:** Muse implements.
+- **Owner:** Agent implements.
 
 ### A20 — Add rate limiting and brute-force protection
 - **Timing:** Next · **Effort:** S (~2–4h) · **Impact:** M · **Sources:** S20, S04
+- **JambaHR reality (checked 2026-12-27):** **Partial** · priority **Next**. Limits exist for the assistant and feedback; Clerk covers its own sign-in. Review the other public endpoints.
 - **Context:** S20 secure set and S04 auth section both call for rate limiting
   against brute force.
 - **Verified facts:** OWASP API resource-consumption guidance: per-client/
@@ -572,10 +602,11 @@ is still unknown), pitfalls, acceptance tests, and rollback. Source digests:
   unaffected.
 - **Rollback:** raise/disable limits via config; keep logging.
 - **Risk/deps:** false positives; tune with logs.
-- **Owner:** Muse implements; Amol sets limits.
+- **Owner:** Agent implements; Amol sets limits.
 
 ### A21 — Add CI security scanning (deps, code, secrets)
 - **Timing:** Now · **Effort:** S (~1–2h) · **Impact:** H · **Sources:** S03, S20
+- **JambaHR reality (checked 2026-12-27):** **Not started** · priority **Critical**. Dependabot alerts are off and CI has no security scan. `npm audit --omit=dev` on 2026-12-27: 81 findings (4 critical, 45 high), not yet triaged for exposure. Several have non-major fixes; the Next.js ones need a major upgrade, which conflicts with the 14.2.x pin and needs its own decision. The repo is currently **public**, so GitHub scanning is free today; if it goes private use the free private path below.
 - **Context:** S03: Snyk/GitHub code scanning on pushes + TruffleHog on PRs,
   continuous not one-off.
 - **Verified facts:** GitHub code scanning + secret scanning are free on
@@ -599,10 +630,11 @@ is still unknown), pitfalls, acceptance tests, and rollback. Source digests:
 - **Acceptance/test:** CI shows scans executing; first findings triaged.
 - **Rollback:** disable workflow; keep Dependabot on.
 - **Risk/deps:** false positives; plan/visibility gating.
-- **Owner:** Muse adds once GitHub/CI connected.
+- **Owner:** Agent adds once GitHub/CI connected.
 
 ### A22 — Run staging security tests (ZAP + manual API tampering)
 - **Timing:** Next · **Effort:** M (~3–6h) · **Impact:** H · **Sources:** S03
+- **JambaHR reality (checked 2026-12-27):** **Not started** · priority **Next**. First confirm there is a staging environment with its own database. Never run an active scan against the live project.
 - **Context:** S03 trio: ZAP scan, Burp tampering, CI scanning (A21). This item
   is the first two, done safely and repeatably.
 - **Verified facts:** ZAP (now by Checkmarx, Apache-2.0) baseline scan is
@@ -628,12 +660,13 @@ is still unknown), pitfalls, acceptance tests, and rollback. Source digests:
   at launch.
 - **Rollback:** n/a (testing); fix reverts via PR.
 - **Risk/deps:** scan load/data creation on staging.
-- **Owner:** Muse runs/guides; own staging with approval only.
+- **Owner:** Agent runs/guides; own staging with approval only.
 
 ## Performance & scale
 
 ### A23 — Measure performance baseline; fix indexes and N+1 queries
 - **Timing:** Next · **Effort:** M (~3–6h) · **Impact:** H · **Sources:** S20, S07
+- **JambaHR reality (checked 2026-12-27):** **Partial** · priority **Next**. Indexes exist throughout the migrations; no measured baseline. Known defect: `getDailyAttendance` truncates at 1,000 rows, which is a correctness bug, not just speed.
 - **Context:** S20 fast set: fix N+1. S07: indexed targeted queries instead of
   selecting everything; illustrative 50 ms→30 s query blow-up.
 - **Verified facts:** numbers are illustrative; practice is standard. Measure
@@ -654,10 +687,11 @@ is still unknown), pitfalls, acceptance tests, and rollback. Source digests:
 - **Rollback:** drop added indexes; revert query changes via PR.
 - **Risk/deps:** migration time on large tables — use concurrent index builds
   where supported.
-- **Owner:** Muse profiles/fixes with DB access.
+- **Owner:** Agent profiles/fixes with DB access.
 
 ### A24 — Paginate list APIs and debounce search
 - **Timing:** Next · **Effort:** S (~2–4h) · **Impact:** M · **Sources:** S20
+- **JambaHR reality (checked 2026-12-27):** **Partial** · priority **Next**. Start with the 1,000-row truncation in A23. Report queries already paginate.
 - **Context:** S20 fast set: paginate API results (animation shows 5/page —
   illustrative), debounce search.
 - **Verified facts:** unbounded list responses are a performance and
@@ -678,10 +712,11 @@ is still unknown), pitfalls, acceptance tests, and rollback. Source digests:
   request.
 - **Rollback:** revert endpoint/UI; keep server max cap.
 - **Risk/deps:** API contract change.
-- **Owner:** Muse implements.
+- **Owner:** Agent implements.
 
 ### A25 — Optimise images and compression (WebP, lazy-load, Brotli)
 - **Timing:** Next · **Effort:** S (~2–4h) · **Impact:** M · **Sources:** S20
+- **JambaHR reality (checked 2026-12-27):** **Partial** · priority **Park**. Quick win: `apps/web/public/Jamba.png` is 1.5 MB and is used as favicon/logo. Vercel already handles compression.
 - **Context:** S20 fast set: lazy-load images, WebP conversion, Brotli
   (animation: 900 KB→120 KB, 300 KB JPEG — illustrative).
 - **Verified facts:** Brotli is for text assets (HTML/CSS/JS/JSON/SVG),
@@ -702,10 +737,11 @@ is still unknown), pitfalls, acceptance tests, and rollback. Source digests:
 - **Acceptance/test:** page weight and LCP improve; no broken images.
 - **Rollback:** revert asset pipeline/config; originals retained.
 - **Risk/deps:** quality loss if aggressive.
-- **Owner:** Muse implements.
+- **Owner:** Agent implements.
 
 ### A26 — Add a caching strategy with invalidation rules
 - **Timing:** Next · **Effort:** M (~3–6h) · **Impact:** M · **Sources:** S20, S10, S07
+- **JambaHR reality (checked 2026-12-27):** **Not started** · priority **Park**. No measured need. Any cache key must include the org id.
 - **Context:** S20/S10/S07 all push Redis caching; S10 claims 800→50 ms and
   −80% DB load (illustrative, unverified).
 - **Verified facts:** cache-aside pattern — check cache, miss → DB → populate
@@ -727,10 +763,11 @@ is still unknown), pitfalls, acceptance tests, and rollback. Source digests:
   stale cases tested.
 - **Rollback:** disable cache reads via flag; flush keys.
 - **Risk/deps:** invalidation bugs; new infra cost needs approval.
-- **Owner:** Muse implements; Amol approves infra/cost.
+- **Owner:** Agent implements; Amol approves infra/cost.
 
 ### A27 — Enable database connection pooling
 - **Timing:** Next · **Effort:** S (~1–2h) · **Impact:** H · **Sources:** S10
+- **JambaHR reality (checked 2026-12-27):** **Not applicable** · priority **Park**. The app reaches Postgres through supabase-js over HTTP, not direct connections, so there is no client pool to configure. Revisit only if a direct Postgres driver is added.
 - **Context:** S10: pooling lets 50 requests share 10 connections; Supabase
   built in, PgBouncer self-hosted, "one config change".
 - **Verified facts:** mode decision, not a toggle. Supabase shared pooler
@@ -754,10 +791,11 @@ is still unknown), pitfalls, acceptance tests, and rollback. Source digests:
   target concurrency.
 - **Rollback:** revert connection string/driver config.
 - **Risk/deps:** transaction semantics; test carefully.
-- **Owner:** Muse configures; Amol approves DB/hosting change.
+- **Owner:** Agent configures; Amol approves DB/hosting change.
 
 ### A28 — Load-test staging at a defined target (e.g. 100 concurrent users)
 - **Timing:** Next · **Effort:** M (~3–5h) · **Impact:** H · **Sources:** S10, S07
+- **JambaHR reality (checked 2026-12-27):** **Not started** · priority **Park**. Needs separate staging first. Realistic target: the morning clock-in peak, not "100 users".
 - **Context:** S10: simulate 100 users with k6/Artillery, 30-min setup. S07:
   find breaking points before real users do.
 - **Verified facts:** k6 OSS free (AGPL-3.0), JS/TS scripts, local/CI;
@@ -779,10 +817,11 @@ is still unknown), pitfalls, acceptance tests, and rollback. Source digests:
 - **Acceptance/test:** load-test report with pass/fail and next bottleneck.
 - **Rollback:** n/a; stop test, clean seeded data.
 - **Risk/deps:** staging cost/load; permission boundaries.
-- **Owner:** Muse writes/runs; Amol approves target + staging use.
+- **Owner:** Agent writes/runs; Amol approves target + staging use.
 
 ### A29 — Add idempotency, timeouts and safe retries for critical writes
 - **Timing:** Next · **Effort:** M (~3–6h) · **Impact:** M · **Sources:** S20
+- **JambaHR reality (checked 2026-12-27):** **Mostly in place** · priority **Park**. Already there: `webhook_events` dedupe, `client_event_id` on mobile punches, disbursement idempotency keys, claim-before-send for reminders. Remaining: timeouts on external calls.
 - **Context:** S20 scalable/reliable sets: idempotency keys, API timeouts.
 - **Verified facts:** Stripe model — client-generated unique key (UUIDv4
   suggested, ≤255 chars), server saves first response and replays on retry,
@@ -802,10 +841,11 @@ is still unknown), pitfalls, acceptance tests, and rollback. Source digests:
 - **Acceptance/test:** duplicate tests create exactly one record/charge.
 - **Rollback:** feature-flag idempotency enforcement; keep dedupe table.
 - **Risk/deps:** payments/webhook design care; sandbox testing (A41).
-- **Owner:** Muse implements.
+- **Owner:** Agent implements.
 
 ### A30 — Move heavy work to a background job queue
 - **Timing:** Later · **Effort:** L (~6–12h) · **Impact:** M · **Sources:** S20, S07
+- **JambaHR reality (checked 2026-12-27):** **Partial** · priority **Park**. `waitUntil`, Vercel Cron and Supabase pg_cron cover current needs. No queue until something measurably fails.
 - **Context:** S20 scalable set + S07 async processing: email, reports, AI
   calls should not block requests.
 - **Verified facts:** standard pattern; queues need retries with backoff,
@@ -822,10 +862,11 @@ is still unknown), pitfalls, acceptance tests, and rollback. Source digests:
 - **Acceptance/test:** slow task completes async; failure/retry demonstrated.
 - **Rollback:** feature-flag back to synchronous path for low volume.
 - **Risk/deps:** operational complexity/cost.
-- **Owner:** Muse implements; Amol approves infra/cost.
+- **Owner:** Agent implements; Amol approves infra/cost.
 
 ### A31 — Plan scale-out only when metrics demand it
 - **Timing:** Later · **Effort:** L (~8–16h) · **Impact:** M · **Sources:** S20, S07
+- **JambaHR reality (checked 2026-12-27):** **Not applicable** · priority **Park**. Hosting is serverless (Vercel); there are no servers or load balancers to manage.
 - **Context:** S20 scalable set: horizontal scaling, stateless servers, load
   balancing, circuit breakers, "million users" (unverified).
 - **Verified facts:** statelessness (sessions/files externalised) is the
@@ -849,6 +890,7 @@ is still unknown), pitfalls, acceptance tests, and rollback. Source digests:
 
 ### A32 — Verify automated backups and do a restore drill
 - **Timing:** Now · **Effort:** S (~1–3h) · **Impact:** H · **Sources:** S20
+- **JambaHR reality (checked 2026-12-27):** **Unproven** · priority **Critical**. Supabase is on **Pro**, so the "free tier has no backups" warning does not apply. But no restore drill is recorded, and this database holds payroll and attendance. Uploaded files (Storage) are not part of database backups and need their own check.
 - **Context:** S20 reliable set + sequencing advice: backups first, with secure
   items, before speed/scale.
 - **Verified facts:** backups are proven only by restore tests. Note provider
@@ -864,10 +906,11 @@ is still unknown), pitfalls, acceptance tests, and rollback. Source digests:
 - **Acceptance/test:** successful drill with date, duration, gaps recorded.
 - **Rollback:** n/a; delete scratch restore after verification.
 - **Risk/deps:** provider account ownership.
-- **Owner:** Muse verifies/guides; Amol owns provider account.
+- **Owner:** Agent verifies/guides; Amol owns provider account.
 
 ### A33 — Add structured logging and error tracking
 - **Timing:** Next · **Effort:** S (~2–4h) · **Impact:** H · **Sources:** S20, S06
+- **JambaHR reality (checked 2026-12-27):** **Partial** · priority **Critical**. Sentry runs on client, server and edge. The urgent part is privacy: session replay is configured with `maskAllText: false` and `blockAllMedia: false`, on an app showing salary, bank and ID data. Turn masking on, then review consent and what is already stored. Structured logs come later.
 - **Context:** S20 reliable set: structured logging. S06 stack: Sentry for errors.
 - **Verified facts:** Sentry free = 5,000 errors/mo, **1 user**; PostHog free
   includes 100k error exceptions — pick one error tool initially (A40/A42),
@@ -886,10 +929,11 @@ is still unknown), pitfalls, acceptance tests, and rollback. Source digests:
   searchable by request ID.
 - **Rollback:** disable tracker SDK via flag; keep structured logs.
 - **Risk/deps:** data leakage; event limits.
-- **Owner:** Muse implements; Amol provides account.
+- **Owner:** Agent implements; Amol provides account.
 
 ### A34 — Add uptime/health checks, alerts and p95 monitoring
 - **Timing:** Next · **Effort:** S (~2–3h) · **Impact:** M · **Sources:** S06, S20
+- **JambaHR reality (checked 2026-12-27):** **Partial** · priority **Next**. Sentry and the biometric device-health cron exist. Missing: a health endpoint, external uptime checks, and alerts for cron jobs that stop running.
 - **Context:** S06 stack: UptimeRobot monitoring. S20 reliable set: monitor
   p95 API latency.
 - **Verified facts:** UptimeRobot free = 50 monitors, 5-minute interval, 1
@@ -904,10 +948,11 @@ is still unknown), pitfalls, acceptance tests, and rollback. Source digests:
 - **Acceptance/test:** test alert reaches Amol; dashboard shows uptime + p95.
 - **Rollback:** disable monitors/alerts; keep health endpoint.
 - **Risk/deps:** noisy thresholds.
-- **Owner:** Muse sets up; Amol provides monitoring account.
+- **Owner:** Agent sets up; Amol provides monitoring account.
 
 ### A35 — Add integration tests for critical flows and gate CI on them
 - **Timing:** Next · **Effort:** M (~4–8h) · **Impact:** H · **Sources:** S20, S19
+- **JambaHR reality (checked 2026-12-27):** **Mostly in place** · priority **Next**. 170 test files run in CI on every PR. Gaps: `main` has no branch protection, so a red run does not block a merge; no test covers the Razorpay billing webhook; web type errors do not fail CI.
 - **Context:** S20 reliable set: integration tests. S19 agent testing is
   exploratory and non-deterministic — it complements, never replaces,
   deterministic tests for payments/login/data integrity.
@@ -926,10 +971,11 @@ is still unknown), pitfalls, acceptance tests, and rollback. Source digests:
 - **Acceptance/test:** CI gate demonstrated; suite runs in minutes.
 - **Rollback:** mark suite non-blocking temporarily with a dated issue to fix.
 - **Risk/deps:** flakiness erodes trust.
-- **Owner:** Muse writes tests.
+- **Owner:** Agent writes tests.
 
 ### A36 — Add rollback plan and tracing when complexity warrants
 - **Timing:** Later · **Effort:** M (~4–8h) · **Impact:** M · **Sources:** S20
+- **JambaHR reality (checked 2026-12-27):** **Partial** · priority **Park**. Vercel keeps previous deployments for rollback. Write down the database side: migrations are applied by hand and have no down path.
 - **Context:** S20 reliable set: automated rollbacks, OpenTelemetry tracing.
 - **Verified facts:** OpenTelemetry generates/exports traces, metrics and logs
   but is **not a backend** — storage/visualisation/alerting must be chosen
@@ -946,12 +992,13 @@ is still unknown), pitfalls, acceptance tests, and rollback. Source digests:
 - **Acceptance/test:** rollback rehearsed; slow request traceable end to end.
 - **Rollback:** this item *is* rollback; tracing removable via config.
 - **Risk/deps:** hosting-dependent.
-- **Owner:** Muse implements; hosting-dependent.
+- **Owner:** Agent implements; hosting-dependent.
 
 ## UX & frontend quality
 
 ### A37 — Fix responsive layout, layout shift and basic accessibility
 - **Timing:** Next · **Effort:** M (~3–6h) · **Impact:** M · **Sources:** S20, S13
+- **JambaHR reality (checked 2026-12-27):** **Unmeasured** · priority **Next**. No accessibility or Core Web Vitals baseline found for the dashboard.
 - **Context:** S20 looks-good set: responsive layouts, prevent layout shifts.
   S13: native dialog/popover/anchor positioning instead of legacy JS hacks.
 - **Verified facts:** CLS good ≤0.1, poor >0.25; LCP good ≤2.5 s (p75).
@@ -968,10 +1015,11 @@ is still unknown), pitfalls, acceptance tests, and rollback. Source digests:
 - **Acceptance/test:** key flows usable at 360px and by keyboard; CLS reduced.
 - **Rollback:** revert UI changes per screen.
 - **Risk/deps:** design judgement needs Amol's eye.
-- **Owner:** Muse implements; Amol reviews on real devices.
+- **Owner:** Agent implements; Amol reviews on real devices.
 
 ### A38 — Add loading, empty and error states (optimistic UI where safe)
 - **Timing:** Next · **Effort:** M (~3–5h) · **Impact:** M · **Sources:** S20
+- **JambaHR reality (checked 2026-12-27):** **Partial** · priority **Next**. Only 2 `loading.tsx` and no route-level `error.tsx`; failures fall through to `global-error.tsx`.
 - **Context:** S20 looks-good set: skeleton loaders, optimistic UI, proper
   empty states.
 - **Verified facts:** standard UX practice; optimistic UI requires rollback/
@@ -987,10 +1035,11 @@ is still unknown), pitfalls, acceptance tests, and rollback. Source digests:
 - **Acceptance/test:** every main view has loading/empty/error demonstrated.
 - **Rollback:** revert per view; disable optimistic flag.
 - **Risk/deps:** false-success UX if misapplied.
-- **Owner:** Muse implements.
+- **Owner:** Agent implements.
 
 ### A39 — Add motion/page-transition polish
 - **Timing:** Later · **Effort:** S (~2–4h) · **Impact:** L · **Sources:** S20, S05
+- **JambaHR reality (checked 2026-12-27):** **Not started** · priority **Park**. Polish only.
 - **Context:** S20 looks-good set: smooth page transitions. S05:
   design-motion-principles skill for interactive components/animation.
 - **Verified facts:** `kylezantos/design-motion-principles` real, MIT, ~1k★,
@@ -1006,12 +1055,13 @@ is still unknown), pitfalls, acceptance tests, and rollback. Source digests:
 - **Acceptance/test:** smooth on mid-range phone; reduced-motion respected.
 - **Rollback:** disable transitions via CSS/config.
 - **Risk/deps:** pure polish.
-- **Owner:** Muse implements; Amol approves feel.
+- **Owner:** Agent implements; Amol approves feel.
 
 ## Launch readiness
 
 ### A40 — Inventory the stack, services and free-tier limits; remove duplicates
 - **Timing:** Now · **Effort:** S (~1–2h) · **Impact:** M · **Sources:** S06, S09
+- **JambaHR reality (checked 2026-12-27):** **Partial** · priority **Next**. Known: Supabase Pro, Vercel Pro (checked 2026-12-27), Clerk, Razorpay, Resend, Sentry, PostHog, Mapbox, Voyage, Anthropic, MSG91. Plans for the rest are unconfirmed. Clerk and Supabase are not duplicates: Supabase Auth is not used.
 - **Context:** S06 lists 13 services as "free"; S09 lists a leaner mobile
   stack. Each service is cost, credentials and failure modes.
 - **Verified facts:** free tiers exist but bite at launch — Vercel Hobby
@@ -1036,35 +1086,32 @@ is still unknown), pitfalls, acceptance tests, and rollback. Source digests:
 - **Rollback:** n/a; decisions reversible until services cancelled — export
   data before cancelling anything.
 - **Risk/deps:** pricing/limits change — re-check at decision time.
-- **Owner:** Muse inventories; Amol owns accounts/billing.
+- **Owner:** Agent inventories; Amol owns accounts/billing.
 
 ### A41 — Test payments/subscription lifecycle in sandbox
 - **Timing:** Next · **Effort:** M (~4–8h) · **Impact:** H · **Sources:** S04, S06, S09
+- **JambaHR reality (checked 2026-12-27):** **Partial** · priority **Next**. Payments are **Razorpay** (INR), not Stripe; no RevenueCat or in-app purchases. The webhook is signature-checked and deduplicated. Missing: tests for activate, cancel, fail and grace-period downgrade.
 - **Context:** S04 payments section; S06 Stripe; S09 RevenueCat paywall.
-- **Verified facts:** Stripe sandboxes + test clocks simulate renewals,
-  trials, failures, portal changes. **India pricing: 2% domestic cards, 3%
-  foreign-issued, 4.3% international presentment + 2% conversion, Billing
-  +0.7%** — not the reel's 2.9%. RevenueCat free to $2,500 MTR then 1% of all
-  tracked revenue, on top of store commission; web Billing unsupported for
-  India-based customers. Split: Stripe for web, RevenueCat for IAP. Refs:
-  https://docs.stripe.com/billing/testing · https://stripe.com/in/pricing ·
-  https://www.revenuecat.com/docs/test-and-launch/sandbox
+- **Verified facts:** the Stripe and RevenueCat details behind the reels do not
+  apply; JambaHR bills through Razorpay subscriptions. Check Razorpay's current
+  test-mode docs before starting; they were not part of this verification.
 - **Prerequisites:** payment account(s); sandbox/test-store setup; A29
   idempotency design.
 - **Steps:** 1) Sandbox lifecycle: success, failure, upgrade, downgrade,
   cancel, refund, trial end, webhook retries/duplicates. 2) Verify
   entitlements match payment state after each. 3) Dunning/failed-payment UX
-  and emails (A46). 4) Reconcile fees with India pricing in unit economics.
+  and emails (A46). 4) Reconcile Razorpay fees in unit economics.
   5) Edge cases become issues; add A35 tests.
 - **Pitfalls:** live keys in staging; entitlement granted on client callback
   instead of verified webhook; ignoring store commission in pricing.
 - **Acceptance/test:** lifecycle checklist passes in sandbox.
 - **Rollback:** disable checkout/paywall flag; refunds via provider dashboard.
 - **Risk/deps:** only if monetised; live-mode changes need explicit approval.
-- **Owner:** needs Amol payment account; Muse tests/implements.
+- **Owner:** needs Amol payment account; Agent tests/implements.
 
 ### A42 — Define analytics events and privacy-respecting tracking
 - **Timing:** Next · **Effort:** S (~2–4h) · **Impact:** M · **Sources:** S04, S06, S09
+- **JambaHR reality (checked 2026-12-27):** **Partial** · priority **Next**. PostHog loads only after cookie consent, but only page views are sent explicitly; no product events are defined.
 - **Context:** S04 analytics section (user + page tracking); S06/S09 PostHog.
 - **Verified facts:** PostHog free is generous (1M events/mo, 5k replays,
   100k exceptions, unlimited members; 1 project, 1-yr retention) and can
@@ -1084,10 +1131,11 @@ is still unknown), pitfalls, acceptance tests, and rollback. Source digests:
 - **Acceptance/test:** events visible for test journey; no sensitive payloads.
 - **Rollback:** disable SDK/flag; delete collected data per provider tools.
 - **Risk/deps:** privacy/consent legal risk.
-- **Owner:** Muse implements; Amol approves what is tracked.
+- **Owner:** Agent implements; Amol approves what is tracked.
 
 ### A43 — Publish legal pages and cookie consent as required
 - **Timing:** Next · **Effort:** S (~2–4h) · **Impact:** M · **Sources:** S04
+- **JambaHR reality (checked 2026-12-27):** **In place** · priority **Park**. Privacy, terms, account-deletion page and cookie banner are live. Re-check the text against Sentry replay (A33).
 - **Context:** S04 legal section: privacy policy, terms, cookie consent
   especially for EU/GDPR.
 - **Verified facts:** no tool claim to verify; obligations depend on target
@@ -1105,10 +1153,11 @@ is still unknown), pitfalls, acceptance tests, and rollback. Source digests:
   data use.
 - **Rollback:** revert page content; keep prior versions archived.
 - **Risk/deps:** legal exposure if wrong.
-- **Owner:** needs Amol/legal input; Muse drafts structure only.
+- **Owner:** needs Amol/legal input; Agent drafts structure only.
 
 ### A44 — Set up SEO basics and Search Console (public web only)
 - **Timing:** Next · **Effort:** S (~2–3h) · **Impact:** M · **Sources:** S04, S02
+- **JambaHR reality (checked 2026-12-27):** **In place** · priority **Park**. Sitemap, robots, Open Graph and site verification are in the code. Indexing status in Search Console not checked.
 - **Context:** S04 marketing basics; S02 Front-End-Checklist includes SEO/
   launch rules.
 - **Verified facts:** Search Console flow is verify ownership → optionally
@@ -1128,10 +1177,11 @@ is still unknown), pitfalls, acceptance tests, and rollback. Source digests:
   correct previews.
 - **Rollback:** revert meta/robots/sitemap changes.
 - **Risk/deps:** results take time; irrelevant if not public web.
-- **Owner:** Muse implements; Amol verifies domain ownership.
+- **Owner:** Agent implements; Amol verifies domain ownership.
 
 ### A45 — Add support/feedback and bug-report channel
 - **Timing:** Now · **Effort:** S (~0.5–1h) · **Impact:** M · **Sources:** S04
+- **JambaHR reality (checked 2026-12-27):** **In place** · priority **Done**. Built: in-app feedback dialog with page and browser context, founder email, triage at `/superadmin/feedback`, and support@jambahr.com. Removed from the first batch.
 - **Context:** S04 feedback loop: support email + bug-report option.
 - **Verified facts:** no external claim to verify. Early users will find bugs;
   capture context (page/app version) or reports are unactionable.
@@ -1145,10 +1195,11 @@ is still unknown), pitfalls, acceptance tests, and rollback. Source digests:
 - **Acceptance/test:** test message arrives and becomes a tracked issue.
 - **Rollback:** remove link/form; keep inbox.
 - **Risk/deps:** spam; response-time expectations.
-- **Owner:** Muse adds; Amol owns inbox.
+- **Owner:** Agent adds; Amol owns inbox.
 
 ### A46 — Set up domain, DNS, HTTPS and transactional email properly
 - **Timing:** Next · **Effort:** S (~2–4h) · **Impact:** M · **Sources:** S06, S09
+- **JambaHR reality (checked 2026-12-27):** **Mostly in place** · priority **Park**. jambahr.com is live behind Cloudflare DNS and sends through Resend. Remaining: confirm SPF, DKIM and DMARC.
 - **Context:** S06 stack: Namecheap domain, Cloudflare DNS, Resend email.
   S09 mobile stack omits email entirely — auth/payments still need it.
 - **Verified facts:** domain $12 first year is a promo; renewal ~$19.98/yr +

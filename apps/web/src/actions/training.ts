@@ -1,5 +1,6 @@
 "use server";
 
+import { checkOrgRefs } from "@/lib/auth/org-refs";
 import { auth, clerkClient } from "@clerk/nextjs/server";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
@@ -296,6 +297,12 @@ export async function enrollEmployees(
   if (employeeIds.length === 0) return { success: false, error: "Select at least one employee" };
 
   const supabase = createAdminSupabase();
+
+  const refError = await checkOrgRefs(supabase, ctx.orgId, [
+    { table: "training_courses", ids: courseId, label: "Course" },
+    { table: "employees", ids: employeeIds, label: "Employee" },
+  ]);
+  if (refError) return { success: false, error: refError };
 
   // Get already-enrolled employees to avoid duplicate key errors
   const { data: existing } = await supabase

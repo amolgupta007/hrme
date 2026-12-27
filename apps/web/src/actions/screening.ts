@@ -1,5 +1,6 @@
 "use server";
 
+import { checkOrgRefs } from "@/lib/auth/org-refs";
 import { revalidatePath } from "next/cache";
 import { waitUntil } from "@vercel/functions";
 import { createAdminSupabase } from "@/lib/supabase/server";
@@ -33,6 +34,10 @@ export async function uploadCvs(
   if (files.length === 0) return { success: false, error: "No files provided" };
 
   const supabase = createAdminSupabase();
+  const refError = await checkOrgRefs(supabase, user.orgId, [
+    { table: "jobs", ids: jobId, label: "Job" },
+  ]);
+  if (refError) return { success: false, error: refError };
   let created = 0;
   let skipped = 0;
 
@@ -141,6 +146,7 @@ export async function runStage1Ranking(
     .from("job_screening_criteria")
     .select("must_haves, nice_to_haves, top_k")
     .eq("job_id", jobId)
+    .eq("org_id", user.orgId)
     .maybeSingle();
 
   const labels = [
@@ -189,6 +195,11 @@ export async function upsertScreeningCriteria(
   const parsed = ScreeningCriteriaSchema.safeParse(criteria);
   if (!parsed.success) return { success: false, error: "Invalid criteria" };
   const supabase = createAdminSupabase();
+  // job_id alone is the conflict key, so an unchecked id would overwrite another org's row.
+  const refError = await checkOrgRefs(supabase, user.orgId, [
+    { table: "jobs", ids: jobId, label: "Job" },
+  ]);
+  if (refError) return { success: false, error: refError };
   const { error } = await (supabase as any).from("job_screening_criteria").upsert(
     {
       org_id: user.orgId,
@@ -399,6 +410,10 @@ export async function rescoreApplication(applicationId: string): Promise<ActionR
 export async function reparseCv(candidateId: string): Promise<ActionResult<void>> {
   const gate = await assertJambaHireAccess();
   if ("error" in gate) return { success: false, error: gate.error };
+  const refError = await checkOrgRefs(createAdminSupabase(), gate.user.orgId, [
+    { table: "candidates", ids: candidateId, label: "Candidate" },
+  ]);
+  if (refError) return { success: false, error: refError };
   waitUntil(ingestCv(candidateId));
   return { success: true, data: undefined };
 }

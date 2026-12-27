@@ -1,5 +1,6 @@
 "use server";
 
+import { checkOrgRefs } from "@/lib/auth/org-refs";
 import { z } from "zod";
 import { revalidatePath } from "next/cache";
 import { createAdminSupabase } from "@/lib/supabase/server";
@@ -71,6 +72,10 @@ export async function createZone(input: {
   }
 
   const supabase = createAdminSupabase();
+  const refError = await checkOrgRefs(supabase, ctx.user.orgId, [
+    { table: "locations", ids: parsed.data.location_ids, label: "Location" },
+  ]);
+  if (refError) return { success: false, error: refError };
   const { data: zone, error } = await supabase
     .from("attendance_zones")
     .insert({ org_id: ctx.user.orgId, name: parsed.data.name })
@@ -92,6 +97,11 @@ export async function updateZone(
   if ("error" in ctx) return { success: false, error: ctx.error };
 
   const supabase = createAdminSupabase();
+
+  const refError = await checkOrgRefs(supabase, ctx.user.orgId, [
+    { table: "locations", ids: patch.location_ids, label: "Location" },
+  ]);
+  if (refError) return { success: false, error: refError };
 
   if (patch.name !== undefined) {
     const name = patch.name.trim();
@@ -186,6 +196,10 @@ export async function assignEmployeeToZone(input: {
     .eq("org_id", ctx.user.orgId)
     .maybeSingle();
   if (!zone) return { success: false, error: "Zone not found" };
+  const refError = await checkOrgRefs(supabase, ctx.user.orgId, [
+    { table: "employees", ids: input.employee_id, label: "Employee" },
+  ]);
+  if (refError) return { success: false, error: refError };
 
   const effFrom = input.effective_from ?? istToday();
   const { error } = await supabase.from("employee_zone_assignments").insert({

@@ -11,6 +11,10 @@ and limits are volatile snapshots — re-check before budgeting or installing.
 Not found. Source IDs S01–S20 match [SOURCES.md](SOURCES.md); action IDs
 A01–A46 match [ACTION_ITEMS.md](ACTION_ITEMS.md).
 
+> **Scope:** this file checks the reels' claims, not JambaHR. Free-tier limits,
+> Stripe pricing and Supabase Auth advice below describe the tools in general.
+> For what applies here, see the reality check in [README.md](README.md).
+
 ## What changed after verification
 
 1. **A01 rewritten around the real loading mechanism.** Claude Code reads

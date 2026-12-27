@@ -8,7 +8,9 @@ import { ingestIndeedApplication } from "@/lib/indeed/ingest";
 export async function POST(req: Request) {
   const body = await req.text();
   const signature = headers().get("x-indeed-signature");
-  const secret = process.env.INDEED_APPLY_SHARED_SECRET || "";
+  const secret = process.env.INDEED_APPLY_SHARED_SECRET;
+  // Without a secret an empty-key signature would pass, so refuse everything.
+  if (!secret) return NextResponse.json({ error: "not configured" }, { status: 503 });
 
   if (!verifyIndeedSignature(body, signature, secret)) {
     return NextResponse.json({ error: "invalid signature" }, { status: 401 });

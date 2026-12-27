@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { createAdminSupabase } from "@/lib/supabase/server";
 import { getCurrentUser, isAdmin, isManagerOrAbove, getOrgContext } from "@/lib/current-user";
-import { getApprovedObjectivesForEmployees } from "@/actions/objectives";
+import { getApprovedObjectivesForEmployees } from "@/lib/objectives/queries";
 import { getDirectReportIds, isManagerOfEmployee } from "@/lib/managers";
 import type { ObjectiveSet } from "@/actions/objectives";
 import { normalizeGoalsData } from "@/lib/performance-settings";

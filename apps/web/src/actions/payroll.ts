@@ -1,5 +1,6 @@
 "use server";
 
+import { checkOrgRefs } from "@/lib/auth/org-refs";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { waitUntil } from "@vercel/functions";
@@ -427,6 +428,10 @@ export async function upsertSalaryStructure(
   const breakdown = computeCTCBreakdown(ctc, state, is_metro, include_hra, tax_regime, additional_deductions_annual, ratioConfig);
 
   const supabase = createAdminSupabase();
+  const refError = await checkOrgRefs(supabase, user.orgId, [
+    { table: "employees", ids: employee_id, label: "Employee" },
+  ]);
+  if (refError) return { success: false, error: refError };
 
   const { error } = await supabase
     .from("salary_structures")

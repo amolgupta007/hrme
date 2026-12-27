@@ -1,3 +1,4 @@
+import { isCronRequest } from "@/lib/auth/cron-auth";
 import { createAdminSupabase } from "@/lib/supabase/server";
 import { ingestDocument } from "@/lib/assistant/ingest-document";
 import { NextResponse } from "next/server";
@@ -8,8 +9,7 @@ export const maxDuration = 300;
 // Safety-net reconcile: re-attempts company-wide docs that are unindexed, pending, or failed.
 // The primary ingest path is the upload-time waitUntil call; this catches anything that slipped.
 export async function GET(req: Request) {
-  const auth = req.headers.get("authorization");
-  if (auth !== `Bearer ${process.env.CRON_SECRET}`) {
+  if (!isCronRequest(req)) {
     return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   }
 

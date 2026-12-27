@@ -98,6 +98,7 @@ export async function deleteDepartment(id: string): Promise<ActionResult<void>> 
     .from("employees")
     .select("*", { count: "exact", head: true })
     .eq("department_id", id)
+    .eq("org_id", orgId)
     .neq("status", "terminated");
 
   if ((count ?? 0) > 0) {

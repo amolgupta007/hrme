@@ -1,3 +1,4 @@
+import { isCronRequest } from "@/lib/auth/cron-auth";
 import { NextResponse } from "next/server";
 import { render } from "@react-email/render";
 import { resend, FOUNDER_EMAIL_FROM, FROM_EMAIL } from "@/lib/resend";
@@ -34,8 +35,7 @@ const FIRE_WINDOW_START = new Date("2026-05-17T00:00:00Z");
 const FIRE_WINDOW_END = new Date("2026-05-21T23:59:59Z");
 
 export async function GET(req: Request) {
-  const authHeader = req.headers.get("authorization");
-  if (authHeader !== `Bearer ${process.env.CRON_SECRET}`) {
+  if (!isCronRequest(req)) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 

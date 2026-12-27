@@ -1,5 +1,6 @@
 "use server";
 
+import { verifiedIdentifiers } from "@/lib/auth/verified-identifiers";
 import { randomBytes } from "crypto";
 import { render } from "@react-email/render";
 import { revalidatePath } from "next/cache";
@@ -236,8 +237,7 @@ async function callerIdentity(): Promise<{ userId: string; email: string | null;
     const u = await client.users.getUser(userId);
     return {
       userId,
-      email: u.primaryEmailAddress?.emailAddress ?? u.emailAddresses?.[0]?.emailAddress ?? null,
-      phone: u.primaryPhoneNumber?.phoneNumber ?? u.phoneNumbers?.[0]?.phoneNumber ?? null,
+      ...verifiedIdentifiers(u),
     };
   } catch {
     return { userId, email: null, phone: null };

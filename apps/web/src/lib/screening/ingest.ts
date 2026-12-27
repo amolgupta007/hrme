@@ -12,6 +12,15 @@ function pathFromResumeUrl(url: string): string | null {
   return url.slice(i + marker.length);
 }
 
+/**
+ * resume_url can be typed by an anonymous applicant, and this bucket also holds
+ * every company's private documents. Only read from the CV upload folders.
+ */
+export function isCvPath(path: string, orgId: string): boolean {
+  if (path.includes("..") || path.includes("%")) return false;
+  return [`cv/${orgId}/`, `indeed/${orgId}/`, "applications/"].some((prefix) => path.startsWith(prefix));
+}
+
 export async function ingestCv(candidateId: string): Promise<void> {
   const supabase = createAdminSupabase();
 
@@ -40,7 +49,7 @@ export async function ingestCv(candidateId: string): Promise<void> {
   }
 
   const objectPath = pathFromResumeUrl(resumeUrl);
-  if (!objectPath) {
+  if (!objectPath || !isCvPath(objectPath, orgId)) {
     await profiles.upsert({ ...baseRow, parse_status: "unsupported", source_document_path: resumeUrl }, { onConflict: "candidate_id" });
     return;
   }

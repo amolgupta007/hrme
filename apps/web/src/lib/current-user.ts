@@ -1,3 +1,4 @@
+import { verifiedIdentifiers } from "@/lib/auth/verified-identifiers";
 import { auth, clerkClient } from "@clerk/nextjs/server";
 import { cookies } from "next/headers";
 import { normalizePhone } from "@/lib/phone";
@@ -115,10 +116,7 @@ export async function getCurrentUser(
     try {
       const client = await clerkClient();
       const clerkUser = await client.users.getUser(userId);
-      const email =
-        clerkUser.primaryEmailAddress?.emailAddress ??
-        clerkUser.emailAddresses?.[0]?.emailAddress ??
-        null;
+      const { email, phone: verifiedPhone } = verifiedIdentifiers(clerkUser);
 
       let linked = false;
 
@@ -146,9 +144,7 @@ export async function getCurrentUser(
       // Only runs when email did NOT link, to avoid double-linking two different
       // unlinked rows (potentially in different orgs).
       if (!linked) {
-        const phone =
-          normalizePhone(clerkUser.primaryPhoneNumber?.phoneNumber) ??
-          normalizePhone(clerkUser.phoneNumbers?.[0]?.phoneNumber);
+        const phone = normalizePhone(verifiedPhone);
         if (phone) {
           const { data: empByPhone } = await supabase
             .from("employees")

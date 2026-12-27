@@ -1,12 +1,12 @@
+import { isCronRequest } from "@/lib/auth/cron-auth";
 import { NextResponse } from "next/server";
 import { render } from "@react-email/render";
 import { resend, FOUNDER_EMAIL_FROM } from "@/lib/resend";
-import { runGeneration } from "@/actions/social";
+import { runGeneration } from "@/lib/social/run-generation";
 import { SocialDraftReadyEmail } from "@/components/emails/social-draft-ready";
 
 export async function GET(req: Request) {
-  const authHeader = req.headers.get("authorization");
-  if (authHeader !== `Bearer ${process.env.CRON_SECRET}`) {
+  if (!isCronRequest(req)) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 

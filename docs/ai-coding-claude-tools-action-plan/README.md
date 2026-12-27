@@ -88,59 +88,57 @@ several headline claims, and downgraded the hype.
    PostHog/Sentry, Vercel — see repo-root `CLAUDE.md` for the authoritative
    stack and version pins; reconcile any item below against it before acting).
    Remaining context: which items Amol selects, stage/traffic, and budget.
-2. **First batch (below):** secrets, AGENTS.md, stack inventory, backups,
-   CI scanning, support channel. No new paid tools.
-3. **Then Now remainder:** A02 PRD, A03 architecture, A05 vetting process,
-   A09 Modern Web Guidance trial (web only).
-4. **Next:** security hardening (A16–A20, A22), performance measured in order
-   (A23 → A24/A25 → A26/A27 → A28), reliability (A33–A35), launch (A41–A44,
-   A46). Each with its acceptance test before moving on.
+2. **Critical batch (see the reality check below):** A15, A33, A32, A21, A18.
+3. **Then A01**, the `CLAUDE.md` split (absorbs A03).
+4. **Next:** items marked priority `Next` in STATUS.md, each with its
+   acceptance test before moving on.
 5. **Later/Explore:** only on measured need or explicit interest (A30/A31
    scale, A36 tracing, A12 mobile agents, A07/A08/A11/A13 tool experiments).
 
-## Recommended first batch (do these first)
+## JambaHR reality check (2026-12-27) — read this first
 
-- **A15 — Audit secrets: keys server-only, nothing committed** (S, ~1–2h, H)
-- **A01 — Create AGENTS.md as the agent onboarding doc** (S, ~1–2h, H)
-- **A40 — Inventory the stack, services and free-tier limits; remove duplicates** (S, ~1–2h, M)
-- **A32 — Verify automated backups and do a restore drill** (S, ~1–3h, H)
-- **A21 — Add CI security scanning (deps, code, secrets)** (S, ~1–2h, H)
-- **A45 — Add support/feedback and bug-report channel** (S, ~0.5–1h, M)
+The backlog was written from the reels, without access to this repo. Every
+item has since been checked against the code and hosting accounts. Each one in
+[ACTION_ITEMS.md](ACTION_ITEMS.md) now has a **JambaHR reality** line, which
+overrides the generic text. Checks were of code and configuration; nothing was
+penetration-tested or load-tested.
 
-Estimated total: **~5.5–11 hours** depending on what the audits find.
+**Critical, in this order (none started; Amol to approve):**
 
-## What a concrete 90-minute sprint would actually contain
+1. **A15 — Secrets audit, including full git history.** Findings are handled
+   privately, never in this repo.
+2. **A33 — Turn on masking for Sentry session replay.** Small change.
+3. **A32 — Do a real restore drill.** Backups are only proven by a restore.
+4. **A21 — Turn on dependency and secret scanning,** then triage.
+5. **A18 — Systematic cross-org access tests.** App code is the only tenant barrier.
 
-Travel/Leh ideas are not part of this — separate thread. A 90-minute sprint
-does not build a whole app and does not install 30 plugins. Assuming the repo
-is connected and the project is named:
+Then **A01**: split the oversized `CLAUDE.md`.
 
-1. **0–10 min — Scope:** confirm repo, branch, one outcome; check app runs/tests pass.
-2. **10–35 min — AGENTS.md (A01):** draft from the real repo, with the verified
-   `@AGENTS.md` import pattern; verify loading via `/context all`.
-3. **35–60 min — Secrets + auth quick audit (A15/A18):** scan for committed/
-   client-exposed secrets (redacted findings), list auth endpoints and
-   cross-user access risks as issues.
-4. **60–80 min — One guardrail (A21):** Dependabot + secret scanning in CI
-   (free private-repo path), or fix the single highest audit finding if small.
-5. **80–90 min — Verify + hand back:** run tests, open a PR, list next 3 issues.
+**Wrong assumptions corrected:**
 
-**Deliverable:** one reviewable PR plus a prioritised issue list. Without repo
-access, the same 90 minutes is docs-only: PRD outline (A02) + stack inventory
-(A40) + first-batch selection.
+| Assumed | Actual |
+|---|---|
+| Stack unknown | Next.js 14.2, Clerk, Supabase, Razorpay, Vercel, Expo |
+| Auth should default to Supabase Auth | Clerk is in use; no move is implied (A16) |
+| Payments are Stripe / RevenueCat | Razorpay (A41) |
+| Free tiers: no backups, non-commercial hosting | Supabase Pro and Vercel Pro (A32, A40) |
+| Private repo | Public when checked (A21) |
+| Database connection pooling needed | supabase-js over HTTP; not applicable (A27) |
+| Servers and load balancers to scale | Serverless on Vercel (A31) |
+| No feedback channel or legal pages | Both live (A45, A43) |
+| AGENTS.md is missing guidance | `CLAUDE.md` exists; the problem is its size (A01) |
 
 ## How to select Now vs Later
 
 Reply with item IDs (e.g. “do A01, A15, A21 now; park the rest”), or approve
-the recommended first batch.
+the critical batch above.
 
 ## Project context still needed from Amol
 
 - Which items to do now vs later (selection; record it in STATUS.md).
-- Stage/traffic and data sensitivity at current scale; existing tests/CI
-  state and service accounts/plans (A40 inventory will pin this down).
+- Whether a staging environment with its own database exists (A22, A28).
+- Plans for services other than Supabase and Vercel (A40).
 - Claude Code plan and budget for any paid tools/model usage.
-- Target regions/users for legal/consent (A43) and payments (A41) items.
 
 ## Layout of this folder
 

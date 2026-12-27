@@ -20,11 +20,10 @@
   },
   "recommended_first_batch": [
     "A15",
-    "A01",
-    "A40",
+    "A33",
     "A32",
     "A21",
-    "A45"
+    "A18"
   ],
   "items": [
     {
@@ -35,7 +34,7 @@
       "effort": "S",
       "effort_hours": "1–2",
       "impact": "H",
-      "owner": "Muse can draft once repo is connected; Amol confirms commands/rules",
+      "owner": "Agent can draft once repo is connected; Amol confirms commands/rules",
       "sources": [
         "https://www.instagram.com/reel/DezSD_iNcG7/",
         "https://www.instagram.com/p/DVDRkwiEpHb/"
@@ -49,7 +48,11 @@
         "https://code.claude.com/docs/en/memory",
         "https://code.claude.com/docs/en/features-overview"
       ],
-      "verified_on": "2026-12-27"
+      "verified_on": "2026-12-27",
+      "jambahr_state": "Partial",
+      "jambahr_priority": "Next",
+      "jambahr_note": "`CLAUDE.md` already does this job but is ~186 KB / 1,446 lines, against a <200-line target. The work is a split, not a new file: see the reworked steps below. Update 2026-12-27: Split into `AGENTS.md`, `docs/agents/`, `.claude/rules/`.",
+      "jambahr_status": "Done"
     },
     {
       "id": "A02",
@@ -59,19 +62,22 @@
       "effort": "M",
       "effort_hours": "2–3",
       "impact": "H",
-      "owner": "Needs Amol decisions; Muse drafts",
+      "owner": "Needs Amol decisions; Agent drafts",
       "sources": [
         "https://www.instagram.com/reel/DezSD_iNcG7/"
       ],
       "why": "Prevents building features nobody asked for and gives agents a scope boundary.",
       "steps": "Define problem, target users, core flows, non-goals, success metrics and launch scope in one page-ish doc; mark open questions explicitly.",
       "acceptance": "PRD reviewed by Amol; every current feature maps to a stated user need or is listed as out of scope.",
-      "risk": "Cannot be invented by Muse — product intent is Amol’s call.",
+      "risk": "Cannot be invented by Agent — product intent is Amol’s call.",
       "verification_status": "Verified mechanism; product content needs Amol",
       "references": [
         "https://code.claude.com/docs/en/memory"
       ],
-      "verified_on": "2026-12-27"
+      "verified_on": "2026-12-27",
+      "jambahr_state": "In place",
+      "jambahr_priority": "Park",
+      "jambahr_note": "`PRODUCT.md` plus per-feature PRDs in `docs/prds/` cover this. No single PRD.md needed."
     },
     {
       "id": "A03",
@@ -81,7 +87,7 @@
       "effort": "M",
       "effort_hours": "2–4",
       "impact": "H",
-      "owner": "Muse can draft from repo; Amol confirms hosting/services",
+      "owner": "Agent can draft from repo; Amol confirms hosting/services",
       "sources": [
         "https://www.instagram.com/reel/DezSD_iNcG7/",
         "https://www.instagram.com/reel/DVv4rJ-gAst/",
@@ -96,7 +102,11 @@
         "https://supabase.com/pricing",
         "https://clerk.com/pricing"
       ],
-      "verified_on": "2026-12-27"
+      "verified_on": "2026-12-27",
+      "jambahr_state": "Partial",
+      "jambahr_priority": "Next",
+      "jambahr_note": "The content exists inside `CLAUDE.md` (structure, schema, auth, crons). Move it to its own doc as part of A01; do not write it from scratch. Update 2026-12-27: Covered by `docs/agents/overview.md`, `database.md` and `platform.md`.",
+      "jambahr_status": "Done"
     },
     {
       "id": "A04",
@@ -106,7 +116,7 @@
       "effort": "M",
       "effort_hours": "2–4",
       "impact": "M",
-      "owner": "Muse drafts from UI; Amol approves look",
+      "owner": "Agent drafts from UI; Amol approves look",
       "sources": [
         "https://www.instagram.com/reel/DezSD_iNcG7/",
         "https://www.instagram.com/reel/DYuyRJBJ4x8/",
@@ -122,7 +132,10 @@
         "https://github.com/nextlevelbuilder/ui-ux-pro-max-skill",
         "https://github.com/pbakaus/impeccable"
       ],
-      "verified_on": "2026-12-27"
+      "verified_on": "2026-12-27",
+      "jambahr_state": "Partial",
+      "jambahr_priority": "Park",
+      "jambahr_note": "Tokens live in `@jambahr/config/tokens` with a drift test against the web theme; mobile spec in `docs/design/mobile/`. Missing: web component usage rules."
     },
     {
       "id": "A05",
@@ -132,7 +145,7 @@
       "effort": "S",
       "effort_hours": "1–2",
       "impact": "H",
-      "owner": "Muse researches; Amol approves any install",
+      "owner": "Agent researches; Amol approves any install",
       "sources": [
         "https://www.instagram.com/reel/DUzg0n1jRK-/",
         "https://www.instagram.com/reel/De9mZYXCGeB/",
@@ -149,7 +162,10 @@
         "https://github.com/anthropics/claude-plugins-official",
         "https://code.claude.com/docs/en/features-overview"
       ],
-      "verified_on": "2026-12-27"
+      "verified_on": "2026-12-27",
+      "jambahr_state": "Applies",
+      "jambahr_priority": "Park",
+      "jambahr_note": "Process rule, applies whenever a tool is proposed. The Superpowers methodology is already in use (`docs/superpowers/`); do not add a second one."
     },
     {
       "id": "A06",
@@ -159,7 +175,7 @@
       "effort": "M",
       "effort_hours": "3–6",
       "impact": "H",
-      "owner": "Muse can set up; Amol is final approver",
+      "owner": "Agent can set up; Amol is final approver",
       "sources": [
         "https://www.instagram.com/reel/Dehe37HiSdQ/",
         "https://www.instagram.com/reel/DUzg0n1jRK-/",
@@ -174,7 +190,10 @@
         "https://code.claude.com/docs/en/features-overview",
         "https://code.claude.com/docs/en/sub-agents"
       ],
-      "verified_on": "2026-12-27"
+      "verified_on": "2026-12-27",
+      "jambahr_state": "In place",
+      "jambahr_priority": "Park",
+      "jambahr_note": "Spec → plan → build → review already runs through `docs/superpowers/specs` and `plans`. Optional gap: a PR template."
     },
     {
       "id": "A07",
@@ -201,7 +220,10 @@
         "https://github.com/headroomlabs-ai/headroom",
         "https://code.claude.com/docs/en/memory"
       ],
-      "verified_on": "2026-12-27"
+      "verified_on": "2026-12-27",
+      "jambahr_state": "Not started",
+      "jambahr_priority": "Park",
+      "jambahr_note": "Do A01 first; built-in memory plus a smaller instruction file may remove the need."
     },
     {
       "id": "A08",
@@ -223,7 +245,10 @@
       "references": [
         "https://github.com/cheaper-inference/OmniRoute"
       ],
-      "verified_on": "2026-12-27"
+      "verified_on": "2026-12-27",
+      "jambahr_state": "Not started",
+      "jambahr_priority": "Park",
+      "jambahr_note": "Recommend rejecting: it would send code for a payroll product to third-party model providers."
     },
     {
       "id": "A09",
@@ -233,7 +258,7 @@
       "effort": "S",
       "effort_hours": "1–3",
       "impact": "M",
-      "owner": "Muse can trial after A05 vetting; Amol approves install",
+      "owner": "Agent can trial after A05 vetting; Amol approves install",
       "sources": [
         "https://www.instagram.com/reel/Dfw_8SEsf7G/"
       ],
@@ -246,7 +271,10 @@
         "https://developer.chrome.com/blog/modern-web-guidance-v1",
         "https://github.com/GoogleChrome/modern-web-guidance"
       ],
-      "verified_on": "2026-12-27"
+      "verified_on": "2026-12-27",
+      "jambahr_state": "Not started",
+      "jambahr_priority": "Park",
+      "jambahr_note": "Lowered from Now: UI is Radix-based, so native dialog/popover guidance has limited value here. Optional trial."
     },
     {
       "id": "A10",
@@ -256,7 +284,7 @@
       "effort": "M",
       "effort_hours": "2–4",
       "impact": "M",
-      "owner": "Muse trials after A05; Amol judges look",
+      "owner": "Agent trials after A05; Amol judges look",
       "sources": [
         "https://www.instagram.com/reel/DYuyRJBJ4x8/",
         "https://www.instagram.com/reel/Dfqsb-OB1DW/",
@@ -273,7 +301,10 @@
         "https://github.com/Nutlope/hallmark",
         "https://github.com/Leonxlnx/taste-skill"
       ],
-      "verified_on": "2026-12-27"
+      "verified_on": "2026-12-27",
+      "jambahr_state": "Not started",
+      "jambahr_priority": "Park",
+      "jambahr_note": "Only alongside a real redesign."
     },
     {
       "id": "A11",
@@ -283,7 +314,7 @@
       "effort": "M",
       "effort_hours": "3–5",
       "impact": "M",
-      "owner": "Muse can evaluate; Amol approves any credentialled browsing",
+      "owner": "Agent can evaluate; Amol approves any credentialled browsing",
       "sources": [
         "https://www.instagram.com/reel/DhVbL5gB7e1/",
         "https://www.instagram.com/reel/DYuyRJBJ4x8/"
@@ -297,7 +328,10 @@
         "https://github.com/h4ckf0r0day/obscura",
         "https://github.com/vercel-labs/agent-browser"
       ],
-      "verified_on": "2026-12-27"
+      "verified_on": "2026-12-27",
+      "jambahr_state": "Not started",
+      "jambahr_priority": "Park",
+      "jambahr_note": "Playwright covers current needs."
     },
     {
       "id": "A12",
@@ -320,7 +354,10 @@
         "https://github.com/pierridotite/mobile-agent-testers",
         "https://docs.github.com/en/actions/reference/runners/github-hosted-runners"
       ],
-      "verified_on": "2026-12-27"
+      "verified_on": "2026-12-27",
+      "jambahr_state": "Prerequisite met",
+      "jambahr_priority": "Park",
+      "jambahr_note": "A mobile app exists (`apps/mobile`, Expo) with one Maestro smoke flow. Deterministic flows come first."
     },
     {
       "id": "A13",
@@ -345,7 +382,10 @@
         "https://github.com/czlonkowski/n8n-mcp",
         "https://github.com/onyx-dot-app/onyx"
       ],
-      "verified_on": "2026-12-27"
+      "verified_on": "2026-12-27",
+      "jambahr_state": "Not started",
+      "jambahr_priority": "Park",
+      "jambahr_note": "No named use case yet."
     },
     {
       "id": "A14",
@@ -355,7 +395,7 @@
       "effort": "S",
       "effort_hours": "1–2",
       "impact": "L",
-      "owner": "Muse can curate; Amol picks topics",
+      "owner": "Agent can curate; Amol picks topics",
       "sources": [
         "https://www.instagram.com/p/C-2f9VnSx8N/",
         "https://www.instagram.com/reel/DUzg0n1jRK-/",
@@ -371,7 +411,10 @@
         "https://github.com/thedaviddias/Front-End-Checklist",
         "https://github.com/hesreallyhim/awesome-claude-code"
       ],
-      "verified_on": "2026-12-27"
+      "verified_on": "2026-12-27",
+      "jambahr_state": "Not started",
+      "jambahr_priority": "Park",
+      "jambahr_note": "Low value."
     },
     {
       "id": "A15",
@@ -381,7 +424,7 @@
       "effort": "S",
       "effort_hours": "1–2",
       "impact": "H",
-      "owner": "Muse can audit repo; Amol rotates/revokes keys",
+      "owner": "Agent can audit repo; Amol rotates/revokes keys",
       "sources": [
         "https://www.instagram.com/reel/DhVvJr-RRra/",
         "https://www.instagram.com/reel/DZQU76-x-1G/",
@@ -390,13 +433,17 @@
       "why": "Leaked API keys are the fastest way a vibe-coded app gets abused.",
       "steps": "Search repo/history for keys/tokens; confirm .env is gitignored and only example placeholders are committed; move secrets server-side; rotate anything exposed; list every secret and where it lives.",
       "acceptance": "No real secrets in repo or client bundle; rotation log for anything found exposed.",
-      "risk": "History rewriting/rotation may break deploys — coordinate; Muse must not print secret values.",
+      "risk": "History rewriting/rotation may break deploys — coordinate; Agent must not print secret values.",
       "verification_status": "Verified",
       "references": [
         "https://github.com/trufflesecurity/trufflehog",
         "https://docs.github.com/en/get-started/learning-about-github/about-github-advanced-security"
       ],
-      "verified_on": "2026-12-27"
+      "verified_on": "2026-12-27",
+      "jambahr_state": "Needs action",
+      "jambahr_priority": "Critical",
+      "jambahr_note": "Do first. Full git history must be scanned, not just the current tree. Handle findings privately with Amol: never record them in this repo, its issues or PRs. Rotation, not deletion, is the fix. Also review whether client records in `docs/clients/` belong here. Update 2026-12-27: Code scan done. Remaining steps are the owner's, outside the repo.",
+      "jambahr_status": "In progress"
     },
     {
       "id": "A16",
@@ -406,7 +453,7 @@
       "effort": "M",
       "effort_hours": "3–6",
       "impact": "H",
-      "owner": "Muse can test/fix; Amol provides test accounts",
+      "owner": "Agent can test/fix; Amol provides test accounts",
       "sources": [
         "https://www.instagram.com/reel/DWtiImTD6_C/",
         "https://www.instagram.com/reel/DVv4rJ-gAst/",
@@ -421,7 +468,10 @@
         "https://supabase.com/pricing",
         "https://clerk.com/pricing"
       ],
-      "verified_on": "2026-12-27"
+      "verified_on": "2026-12-27",
+      "jambahr_state": "Partial",
+      "jambahr_priority": "Next",
+      "jambahr_note": "Auth is **Clerk** (email code, phone OTP via MSG91, optional password). This item means testing the Clerk flows, including phone-only staff and multi-org logins. It is **not** a move to Supabase Auth; see the note below."
     },
     {
       "id": "A17",
@@ -431,7 +481,7 @@
       "effort": "S",
       "effort_hours": "1–3",
       "impact": "H",
-      "owner": "Muse audits; Amol approves auth changes",
+      "owner": "Agent audits; Amol approves auth changes",
       "sources": [
         "https://www.instagram.com/reel/DhVvJr-RRra/"
       ],
@@ -444,7 +494,10 @@
         "https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html",
         "https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html"
       ],
-      "verified_on": "2026-12-27"
+      "verified_on": "2026-12-27",
+      "jambahr_state": "Mostly in place",
+      "jambahr_priority": "Park",
+      "jambahr_note": "Clerk owns password hashing and sessions; there is no in-house hashing to audit. Remaining: review the separate superadmin cookie login."
     },
     {
       "id": "A18",
@@ -454,7 +507,7 @@
       "effort": "M",
       "effort_hours": "4–8",
       "impact": "H",
-      "owner": "Muse can implement/test; Amol defines roles",
+      "owner": "Agent can implement/test; Amol defines roles",
       "sources": [
         "https://www.instagram.com/reel/DhVvJr-RRra/",
         "https://www.instagram.com/reel/DZQU76-x-1G/"
@@ -467,7 +520,11 @@
       "references": [
         "https://portswigger.net/burp/communitydownload"
       ],
-      "verified_on": "2026-12-27"
+      "verified_on": "2026-12-27",
+      "jambahr_state": "Partial",
+      "jambahr_priority": "Critical",
+      "jambahr_note": "All server code uses the Supabase service-role client, which bypasses RLS, so the `org_id` filter in application code is the **only** tenant barrier. Some cross-org tests exist (attendance, holidays, mobile, payroll, reports); coverage is not systematic across the 67 action files. Update 2026-12-27: Actions and API routes read, gaps fixed, guard and cross-company tests added.",
+      "jambahr_status": "Done"
     },
     {
       "id": "A19",
@@ -477,7 +534,7 @@
       "effort": "M",
       "effort_hours": "3–6",
       "impact": "H",
-      "owner": "Muse can implement",
+      "owner": "Agent can implement",
       "sources": [
         "https://www.instagram.com/reel/DhVvJr-RRra/",
         "https://www.instagram.com/reel/DZQU76-x-1G/",
@@ -491,7 +548,10 @@
       "references": [
         "https://cheatsheetseries.owasp.org/cheatsheets/SQL_Injection_Prevention_Cheat_Sheet.html"
       ],
-      "verified_on": "2026-12-27"
+      "verified_on": "2026-12-27",
+      "jambahr_state": "Mostly in place",
+      "jambahr_priority": "Park",
+      "jambahr_note": "No raw SQL client; queries go through supabase-js. The one free-text `.or()` filter strips structural characters. `dangerouslySetInnerHTML` only renders content from the repo. Remaining: 39 of 67 action files import Zod; review the rest."
     },
     {
       "id": "A20",
@@ -501,7 +561,7 @@
       "effort": "S",
       "effort_hours": "2–4",
       "impact": "M",
-      "owner": "Muse can implement; Amol sets limits",
+      "owner": "Agent can implement; Amol sets limits",
       "sources": [
         "https://www.instagram.com/reel/DhVvJr-RRra/",
         "https://www.instagram.com/reel/DWtiImTD6_C/"
@@ -514,7 +574,10 @@
       "references": [
         "https://wstg.owasp.org/latest/16-API_Testing/06-Rate_Limiting_and_Resource_Consumption/"
       ],
-      "verified_on": "2026-12-27"
+      "verified_on": "2026-12-27",
+      "jambahr_state": "Partial",
+      "jambahr_priority": "Next",
+      "jambahr_note": "Limits exist for the assistant and feedback; Clerk covers its own sign-in. Review the other public endpoints."
     },
     {
       "id": "A21",
@@ -524,7 +587,7 @@
       "effort": "S",
       "effort_hours": "1–2",
       "impact": "H",
-      "owner": "Muse can add once GitHub/CI is connected",
+      "owner": "Agent can add once GitHub/CI is connected",
       "sources": [
         "https://www.instagram.com/reel/DZQU76-x-1G/",
         "https://www.instagram.com/reel/DhVvJr-RRra/"
@@ -538,7 +601,11 @@
         "https://docs.github.com/en/get-started/learning-about-github/about-github-advanced-security",
         "https://github.com/trufflesecurity/trufflehog"
       ],
-      "verified_on": "2026-12-27"
+      "verified_on": "2026-12-27",
+      "jambahr_state": "Not started",
+      "jambahr_priority": "Critical",
+      "jambahr_note": "Dependabot alerts are off and CI has no security scan. `npm audit --omit=dev` on 2026-12-27: 81 findings (4 critical, 45 high), not yet triaged for exposure. Several have non-major fixes; the Next.js ones need a major upgrade, which conflicts with the 14.2.x pin and needs its own decision. The repo is currently **public**, so GitHub scanning is free today; if it goes private use the free private path below. Update 2026-12-27: `security.yml` and Dependabot added. Next.js major upgrade stays open.",
+      "jambahr_status": "Done"
     },
     {
       "id": "A22",
@@ -548,7 +615,7 @@
       "effort": "M",
       "effort_hours": "3–6",
       "impact": "H",
-      "owner": "Muse can run/guide; only on own staging with approval",
+      "owner": "Agent can run/guide; only on own staging with approval",
       "sources": [
         "https://www.instagram.com/reel/DZQU76-x-1G/"
       ],
@@ -561,7 +628,10 @@
         "https://www.zaproxy.org/docs/docker/about/",
         "https://www.zaproxy.org/getting-started/"
       ],
-      "verified_on": "2026-12-27"
+      "verified_on": "2026-12-27",
+      "jambahr_state": "Not started",
+      "jambahr_priority": "Next",
+      "jambahr_note": "First confirm there is a staging environment with its own database. Never run an active scan against the live project."
     },
     {
       "id": "A23",
@@ -571,7 +641,7 @@
       "effort": "M",
       "effort_hours": "3–6",
       "impact": "H",
-      "owner": "Muse can profile/fix with DB access",
+      "owner": "Agent can profile/fix with DB access",
       "sources": [
         "https://www.instagram.com/reel/DhVvJr-RRra/",
         "https://www.instagram.com/reel/DXwtOTDA-gx/"
@@ -584,7 +654,10 @@
       "references": [
         "https://wstg.owasp.org/latest/16-API_Testing/06-Rate_Limiting_and_Resource_Consumption/"
       ],
-      "verified_on": "2026-12-27"
+      "verified_on": "2026-12-27",
+      "jambahr_state": "Partial",
+      "jambahr_priority": "Next",
+      "jambahr_note": "Indexes exist throughout the migrations; no measured baseline. Known defect: `getDailyAttendance` truncates at 1,000 rows, which is a correctness bug, not just speed."
     },
     {
       "id": "A24",
@@ -594,7 +667,7 @@
       "effort": "S",
       "effort_hours": "2–4",
       "impact": "M",
-      "owner": "Muse can implement",
+      "owner": "Agent can implement",
       "sources": [
         "https://www.instagram.com/reel/DhVvJr-RRra/"
       ],
@@ -606,7 +679,10 @@
       "references": [
         "https://wstg.owasp.org/latest/16-API_Testing/06-Rate_Limiting_and_Resource_Consumption/"
       ],
-      "verified_on": "2026-12-27"
+      "verified_on": "2026-12-27",
+      "jambahr_state": "Partial",
+      "jambahr_priority": "Next",
+      "jambahr_note": "Start with the 1,000-row truncation in A23. Report queries already paginate."
     },
     {
       "id": "A25",
@@ -616,7 +692,7 @@
       "effort": "S",
       "effort_hours": "2–4",
       "impact": "M",
-      "owner": "Muse can implement",
+      "owner": "Agent can implement",
       "sources": [
         "https://www.instagram.com/reel/DhVvJr-RRra/"
       ],
@@ -628,7 +704,10 @@
       "references": [
         "https://web.dev/articles/defining-core-web-vitals-thresholds"
       ],
-      "verified_on": "2026-12-27"
+      "verified_on": "2026-12-27",
+      "jambahr_state": "Partial",
+      "jambahr_priority": "Park",
+      "jambahr_note": "Quick win: `apps/web/public/Jamba.png` is 1.5 MB and is used as favicon/logo. Vercel already handles compression."
     },
     {
       "id": "A26",
@@ -638,7 +717,7 @@
       "effort": "M",
       "effort_hours": "3–6",
       "impact": "M",
-      "owner": "Muse can implement; Amol approves new infra/cost",
+      "owner": "Agent can implement; Amol approves new infra/cost",
       "sources": [
         "https://www.instagram.com/reel/DhVvJr-RRra/",
         "https://www.instagram.com/reel/DYkAobpgwjI/",
@@ -652,7 +731,10 @@
       "references": [
         "https://redis.io/docs/latest/develop/use-cases/cache-aside/"
       ],
-      "verified_on": "2026-12-27"
+      "verified_on": "2026-12-27",
+      "jambahr_state": "Not started",
+      "jambahr_priority": "Park",
+      "jambahr_note": "No measured need. Any cache key must include the org id."
     },
     {
       "id": "A27",
@@ -662,7 +744,7 @@
       "effort": "S",
       "effort_hours": "1–2",
       "impact": "H",
-      "owner": "Muse can configure; Amol approves DB/hosting change",
+      "owner": "Agent can configure; Amol approves DB/hosting change",
       "sources": [
         "https://www.instagram.com/reel/DYkAobpgwjI/"
       ],
@@ -674,7 +756,10 @@
       "references": [
         "https://supabase.com/docs/guides/database/connecting-to-postgres"
       ],
-      "verified_on": "2026-12-27"
+      "verified_on": "2026-12-27",
+      "jambahr_state": "Not applicable",
+      "jambahr_priority": "Park",
+      "jambahr_note": "The app reaches Postgres through supabase-js over HTTP, not direct connections, so there is no client pool to configure. Revisit only if a direct Postgres driver is added."
     },
     {
       "id": "A28",
@@ -684,7 +769,7 @@
       "effort": "M",
       "effort_hours": "3–5",
       "impact": "H",
-      "owner": "Muse can write/run tests; Amol approves target + staging use",
+      "owner": "Agent can write/run tests; Amol approves target + staging use",
       "sources": [
         "https://www.instagram.com/reel/DYkAobpgwjI/",
         "https://www.instagram.com/reel/DXwtOTDA-gx/"
@@ -697,7 +782,10 @@
       "references": [
         "https://github.com/grafana/k6"
       ],
-      "verified_on": "2026-12-27"
+      "verified_on": "2026-12-27",
+      "jambahr_state": "Not started",
+      "jambahr_priority": "Park",
+      "jambahr_note": "Needs separate staging first. Realistic target: the morning clock-in peak, not \"100 users\"."
     },
     {
       "id": "A29",
@@ -707,7 +795,7 @@
       "effort": "M",
       "effort_hours": "3–6",
       "impact": "M",
-      "owner": "Muse can implement",
+      "owner": "Agent can implement",
       "sources": [
         "https://www.instagram.com/reel/DhVvJr-RRra/"
       ],
@@ -719,7 +807,10 @@
       "references": [
         "https://docs.stripe.com/error-low-level"
       ],
-      "verified_on": "2026-12-27"
+      "verified_on": "2026-12-27",
+      "jambahr_state": "Mostly in place",
+      "jambahr_priority": "Park",
+      "jambahr_note": "Already there: `webhook_events` dedupe, `client_event_id` on mobile punches, disbursement idempotency keys, claim-before-send for reminders. Remaining: timeouts on external calls."
     },
     {
       "id": "A30",
@@ -729,7 +820,7 @@
       "effort": "L",
       "effort_hours": "6–12",
       "impact": "M",
-      "owner": "Muse can implement; Amol approves infra/cost",
+      "owner": "Agent can implement; Amol approves infra/cost",
       "sources": [
         "https://www.instagram.com/reel/DhVvJr-RRra/",
         "https://www.instagram.com/reel/DXwtOTDA-gx/"
@@ -740,7 +831,10 @@
       "risk": "Only when measured pain exists; adds operational complexity.",
       "verification_status": "No external claim to verify — standard pattern",
       "references": [],
-      "verified_on": "2026-12-27"
+      "verified_on": "2026-12-27",
+      "jambahr_state": "Partial",
+      "jambahr_priority": "Park",
+      "jambahr_note": "`waitUntil`, Vercel Cron and Supabase pg_cron cover current needs. No queue until something measurably fails."
     },
     {
       "id": "A31",
@@ -763,7 +857,10 @@
       "references": [
         "https://docs.stripe.com/error-low-level"
       ],
-      "verified_on": "2026-12-27"
+      "verified_on": "2026-12-27",
+      "jambahr_state": "Not applicable",
+      "jambahr_priority": "Park",
+      "jambahr_note": "Hosting is serverless (Vercel); there are no servers or load balancers to manage."
     },
     {
       "id": "A32",
@@ -773,7 +870,7 @@
       "effort": "S",
       "effort_hours": "1–3",
       "impact": "H",
-      "owner": "Muse can verify/guide; Amol owns provider account",
+      "owner": "Agent can verify/guide; Amol owns provider account",
       "sources": [
         "https://www.instagram.com/reel/DhVvJr-RRra/"
       ],
@@ -785,7 +882,11 @@
       "references": [
         "https://supabase.com/pricing"
       ],
-      "verified_on": "2026-12-27"
+      "verified_on": "2026-12-27",
+      "jambahr_state": "Unproven",
+      "jambahr_priority": "Critical",
+      "jambahr_note": "Supabase is on **Pro**, so the \"free tier has no backups\" warning does not apply. But no restore drill is recorded, and this database holds payroll and attendance. Uploaded files (Storage) are not part of database backups and need their own check. Update 2026-12-27: Runbook written. The drill itself needs the owner.",
+      "jambahr_status": "In progress"
     },
     {
       "id": "A33",
@@ -795,7 +896,7 @@
       "effort": "S",
       "effort_hours": "2–4",
       "impact": "H",
-      "owner": "Muse can implement; Amol provides Sentry/etc. account",
+      "owner": "Agent can implement; Amol provides Sentry/etc. account",
       "sources": [
         "https://www.instagram.com/reel/DhVvJr-RRra/",
         "https://www.instagram.com/reel/DVv4rJ-gAst/"
@@ -809,7 +910,11 @@
         "https://sentry.io/pricing",
         "https://posthog.com/pricing"
       ],
-      "verified_on": "2026-12-27"
+      "verified_on": "2026-12-27",
+      "jambahr_state": "Partial",
+      "jambahr_priority": "Critical",
+      "jambahr_note": "Sentry runs on client, server and edge. The urgent part is privacy: session replay is configured with `maskAllText: false` and `blockAllMedia: false`, on an app showing salary, bank and ID data. Turn masking on, then review consent and what is already stored. Structured logs come later. Update 2026-12-27: Sentry replay masked. Structured logging not started.",
+      "jambahr_status": "Done"
     },
     {
       "id": "A34",
@@ -819,7 +924,7 @@
       "effort": "S",
       "effort_hours": "2–3",
       "impact": "M",
-      "owner": "Muse can set up; Amol provides monitoring account",
+      "owner": "Agent can set up; Amol provides monitoring account",
       "sources": [
         "https://www.instagram.com/reel/DVv4rJ-gAst/",
         "https://www.instagram.com/reel/DhVvJr-RRra/"
@@ -832,7 +937,10 @@
       "references": [
         "https://uptimerobot.com/pricing"
       ],
-      "verified_on": "2026-12-27"
+      "verified_on": "2026-12-27",
+      "jambahr_state": "Partial",
+      "jambahr_priority": "Next",
+      "jambahr_note": "Sentry and the biometric device-health cron exist. Missing: a health endpoint, external uptime checks, and alerts for cron jobs that stop running."
     },
     {
       "id": "A35",
@@ -842,7 +950,7 @@
       "effort": "M",
       "effort_hours": "4–8",
       "impact": "H",
-      "owner": "Muse can write tests",
+      "owner": "Agent can write tests",
       "sources": [
         "https://www.instagram.com/reel/DhVvJr-RRra/",
         "https://www.instagram.com/reel/DgH_qkHBwh3/"
@@ -855,7 +963,10 @@
       "references": [
         "https://github.com/pierridotite/mobile-agent-testers"
       ],
-      "verified_on": "2026-12-27"
+      "verified_on": "2026-12-27",
+      "jambahr_state": "Mostly in place",
+      "jambahr_priority": "Next",
+      "jambahr_note": "170 test files run in CI on every PR. Gaps: `main` has no branch protection, so a red run does not block a merge; no test covers the Razorpay billing webhook; web type errors do not fail CI."
     },
     {
       "id": "A36",
@@ -865,7 +976,7 @@
       "effort": "M",
       "effort_hours": "4–8",
       "impact": "M",
-      "owner": "Muse can implement; hosting-dependent",
+      "owner": "Agent can implement; hosting-dependent",
       "sources": [
         "https://www.instagram.com/reel/DhVvJr-RRra/"
       ],
@@ -877,7 +988,10 @@
       "references": [
         "https://opentelemetry.io/docs/what-is-opentelemetry/"
       ],
-      "verified_on": "2026-12-27"
+      "verified_on": "2026-12-27",
+      "jambahr_state": "Partial",
+      "jambahr_priority": "Park",
+      "jambahr_note": "Vercel keeps previous deployments for rollback. Write down the database side: migrations are applied by hand and have no down path."
     },
     {
       "id": "A37",
@@ -887,7 +1001,7 @@
       "effort": "M",
       "effort_hours": "3–6",
       "impact": "M",
-      "owner": "Muse can implement; Amol reviews on real devices",
+      "owner": "Agent can implement; Amol reviews on real devices",
       "sources": [
         "https://www.instagram.com/reel/DhVvJr-RRra/",
         "https://www.instagram.com/reel/Dfw_8SEsf7G/"
@@ -901,7 +1015,10 @@
         "https://web.dev/articles/defining-core-web-vitals-thresholds",
         "https://developer.chrome.com/blog/modern-web-guidance-v1"
       ],
-      "verified_on": "2026-12-27"
+      "verified_on": "2026-12-27",
+      "jambahr_state": "Unmeasured",
+      "jambahr_priority": "Next",
+      "jambahr_note": "No accessibility or Core Web Vitals baseline found for the dashboard."
     },
     {
       "id": "A38",
@@ -911,7 +1028,7 @@
       "effort": "M",
       "effort_hours": "3–5",
       "impact": "M",
-      "owner": "Muse can implement",
+      "owner": "Agent can implement",
       "sources": [
         "https://www.instagram.com/reel/DhVvJr-RRra/"
       ],
@@ -921,7 +1038,10 @@
       "risk": "Optimistic UI on payments/irreversible actions is dangerous — exclude those.",
       "verification_status": "No external claim to verify — standard UX practice",
       "references": [],
-      "verified_on": "2026-12-27"
+      "verified_on": "2026-12-27",
+      "jambahr_state": "Partial",
+      "jambahr_priority": "Next",
+      "jambahr_note": "Only 2 `loading.tsx` and no route-level `error.tsx`; failures fall through to `global-error.tsx`."
     },
     {
       "id": "A39",
@@ -931,7 +1051,7 @@
       "effort": "S",
       "effort_hours": "2–4",
       "impact": "L",
-      "owner": "Muse can implement; Amol approves feel",
+      "owner": "Agent can implement; Amol approves feel",
       "sources": [
         "https://www.instagram.com/reel/DhVvJr-RRra/",
         "https://www.instagram.com/reel/DYuyRJBJ4x8/"
@@ -944,7 +1064,10 @@
       "references": [
         "https://github.com/kylezantos/design-motion-principles"
       ],
-      "verified_on": "2026-12-27"
+      "verified_on": "2026-12-27",
+      "jambahr_state": "Not started",
+      "jambahr_priority": "Park",
+      "jambahr_note": "Polish only."
     },
     {
       "id": "A40",
@@ -954,7 +1077,7 @@
       "effort": "S",
       "effort_hours": "1–2",
       "impact": "M",
-      "owner": "Muse inventories; Amol owns accounts/billing",
+      "owner": "Agent inventories; Amol owns accounts/billing",
       "sources": [
         "https://www.instagram.com/reel/DVv4rJ-gAst/",
         "https://www.instagram.com/reel/DTPskCUDFKC/"
@@ -970,7 +1093,10 @@
         "https://resend.com/pricing",
         "https://sentry.io/pricing"
       ],
-      "verified_on": "2026-12-27"
+      "verified_on": "2026-12-27",
+      "jambahr_state": "Partial",
+      "jambahr_priority": "Next",
+      "jambahr_note": "Known: Supabase Pro, Vercel Pro (checked 2026-12-27), Clerk, Razorpay, Resend, Sentry, PostHog, Mapbox, Voyage, Anthropic, MSG91. Plans for the rest are unconfirmed. Clerk and Supabase are not duplicates: Supabase Auth is not used."
     },
     {
       "id": "A41",
@@ -980,7 +1106,7 @@
       "effort": "M",
       "effort_hours": "4–8",
       "impact": "H",
-      "owner": "Needs Amol payment account; Muse tests/implements",
+      "owner": "Needs Amol payment account; Agent tests/implements",
       "sources": [
         "https://www.instagram.com/reel/DWtiImTD6_C/",
         "https://www.instagram.com/reel/DVv4rJ-gAst/",
@@ -996,7 +1122,10 @@
         "https://stripe.com/in/pricing",
         "https://www.revenuecat.com/docs/test-and-launch/sandbox"
       ],
-      "verified_on": "2026-12-27"
+      "verified_on": "2026-12-27",
+      "jambahr_state": "Partial",
+      "jambahr_priority": "Next",
+      "jambahr_note": "Payments are **Razorpay** (INR), not Stripe; no RevenueCat or in-app purchases. The webhook is signature-checked and deduplicated. Missing: tests for activate, cancel, fail and grace-period downgrade."
     },
     {
       "id": "A42",
@@ -1006,7 +1135,7 @@
       "effort": "S",
       "effort_hours": "2–4",
       "impact": "M",
-      "owner": "Muse implements; Amol approves what is tracked",
+      "owner": "Agent implements; Amol approves what is tracked",
       "sources": [
         "https://www.instagram.com/reel/DWtiImTD6_C/",
         "https://www.instagram.com/reel/DVv4rJ-gAst/",
@@ -1020,7 +1149,10 @@
       "references": [
         "https://posthog.com/pricing"
       ],
-      "verified_on": "2026-12-27"
+      "verified_on": "2026-12-27",
+      "jambahr_state": "Partial",
+      "jambahr_priority": "Next",
+      "jambahr_note": "PostHog loads only after cookie consent, but only page views are sent explicitly; no product events are defined."
     },
     {
       "id": "A43",
@@ -1030,17 +1162,20 @@
       "effort": "S",
       "effort_hours": "2–4",
       "impact": "M",
-      "owner": "Needs Amol/legal input; Muse can draft structure only",
+      "owner": "Needs Amol/legal input; Agent can draft structure only",
       "sources": [
         "https://www.instagram.com/reel/DWtiImTD6_C/"
       ],
       "why": "Privacy/terms/consent are launch blockers in many regions and app stores.",
       "steps": "Draft privacy policy, terms and cookie consent matched to actual data collected and target regions; get qualified review where risk warrants; link from footer/signup.",
       "acceptance": "Pages live and consistent with A42 tracking and actual data use.",
-      "risk": "Muse drafts are not legal advice; do not copy another company’s policy.",
+      "risk": "Agent drafts are not legal advice; do not copy another company’s policy.",
       "verification_status": "No external claim to verify — region-dependent",
       "references": [],
-      "verified_on": "2026-12-27"
+      "verified_on": "2026-12-27",
+      "jambahr_state": "In place",
+      "jambahr_priority": "Park",
+      "jambahr_note": "Privacy, terms, account-deletion page and cookie banner are live. Re-check the text against Sentry replay (A33)."
     },
     {
       "id": "A44",
@@ -1050,7 +1185,7 @@
       "effort": "S",
       "effort_hours": "2–3",
       "impact": "M",
-      "owner": "Muse implements; Amol verifies domain ownership",
+      "owner": "Agent implements; Amol verifies domain ownership",
       "sources": [
         "https://www.instagram.com/reel/DWtiImTD6_C/",
         "https://www.instagram.com/p/C-2f9VnSx8N/"
@@ -1064,7 +1199,10 @@
         "https://developers.google.com/search/docs/monitor-debug/search-console-start",
         "https://github.com/thedaviddias/Front-End-Checklist"
       ],
-      "verified_on": "2026-12-27"
+      "verified_on": "2026-12-27",
+      "jambahr_state": "In place",
+      "jambahr_priority": "Park",
+      "jambahr_note": "Sitemap, robots, Open Graph and site verification are in the code. Indexing status in Search Console not checked."
     },
     {
       "id": "A45",
@@ -1074,7 +1212,7 @@
       "effort": "S",
       "effort_hours": "0.5–1",
       "impact": "M",
-      "owner": "Muse can add; Amol owns inbox",
+      "owner": "Agent can add; Amol owns inbox",
       "sources": [
         "https://www.instagram.com/reel/DWtiImTD6_C/"
       ],
@@ -1084,7 +1222,10 @@
       "risk": "Public emails attract spam; use a form/filter if needed.",
       "verification_status": "No external claim to verify",
       "references": [],
-      "verified_on": "2026-12-27"
+      "verified_on": "2026-12-27",
+      "jambahr_state": "In place",
+      "jambahr_priority": "Done",
+      "jambahr_note": "Built: in-app feedback dialog with page and browser context, founder email, triage at `/superadmin/feedback`, and support@jambahr.com. Removed from the first batch."
     },
     {
       "id": "A46",
@@ -1109,7 +1250,10 @@
         "https://resend.com/pricing",
         "https://www.cloudflare.com/plans"
       ],
-      "verified_on": "2026-12-27"
+      "verified_on": "2026-12-27",
+      "jambahr_state": "Mostly in place",
+      "jambahr_priority": "Park",
+      "jambahr_note": "jambahr.com is live behind Cloudflare DNS and sends through Resend. Remaining: confirm SPF, DKIM and DMARC."
     }
   ],
   "verified_on": "2026-12-27",
@@ -1124,5 +1268,6 @@
     "repo_registry_entries": 26,
     "service_tiers_checked": 17,
     "detail_file": "VERIFICATION.md"
-  }
+  },
+  "jambahr_checked_on": "2026-12-27"
 }

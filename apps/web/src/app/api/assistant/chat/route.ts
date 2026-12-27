@@ -95,11 +95,14 @@ export async function POST(req: Request) {
 
   const body = (await req.json()) as { id?: string; messages: UIMessage[] };
   const conversationId = body.id ?? crypto.randomUUID();
-  await getOrCreateConversation({
+  const conversation = await getOrCreateConversation({
     conversationId,
     orgId: user.orgId,
     userEmployeeId: user.employeeId,
   });
+  if (!conversation) {
+    return NextResponse.json({ error: "conversation-not-found" }, { status: 404 });
+  }
 
   // Persist the user's last message before kicking off the model call.
   const last = body.messages[body.messages.length - 1];

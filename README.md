@@ -2,6 +2,8 @@
 
 HR management platform for small and medium businesses (10–500 employees) who don't want to hire a dedicated HR professional.
 
+**Working on the code?** Start with [`AGENTS.md`](AGENTS.md), then the area file in [`docs/agents/`](docs/agents/). Where this README differs, those files win.
+
 ## Monorepo layout (since 2026-07, Mobile PRD-01)
 
 Turborepo + npm workspaces. The Next.js app lives in **`apps/web`** (Vercel Root Directory points there); `docs/` and `supabase/` stay at the repo root.
@@ -22,9 +24,9 @@ Commands (repo root): `npm run dev` / `build` / `test` / `lint` / `typecheck` (a
 | Framework | Next.js 14 (App Router) | Full-stack React with RSC |
 | Language | TypeScript | Type safety |
 | Styling | Tailwind CSS | Utility-first CSS |
-| Auth | Clerk | Multi-tenant auth with organizations |
+| Auth | Clerk | Identity and sessions only (tenancy lives in Supabase) |
 | Database | Supabase (Postgres) | Data + RLS for multi-tenancy |
-| Payments | Stripe | Subscription billing |
+| Payments | Razorpay | Subscription billing (INR) |
 | Email | Resend + React Email | Transactional emails |
 | Analytics | PostHog | Product analytics |
 | Errors | Sentry | Error tracking |

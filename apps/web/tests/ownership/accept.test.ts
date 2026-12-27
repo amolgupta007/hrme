@@ -5,7 +5,7 @@ vi.mock("@clerk/nextjs/server", () => ({
   clerkClient: async () => ({
     users: {
       getUser: async () => ({
-        primaryEmailAddress: { emailAddress: "jane@co.com" },
+        primaryEmailAddress: { emailAddress: "jane@co.com", verification: { status: "verified" } },
         emailAddresses: [],
         phoneNumbers: [],
       }),

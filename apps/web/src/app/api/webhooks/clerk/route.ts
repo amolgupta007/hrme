@@ -9,6 +9,7 @@ import {
   type ClerkIdentifiers,
 } from "@/lib/clerk/user-sync";
 import { syncEmployeeAuthIdentifiers } from "@/lib/clerk/provision-phone-user";
+import { loginBelongsOnlyTo } from "@/lib/clerk/login-scope";
 import { normalizePhone } from "@/lib/phone";
 import type { UserRole } from "@/types";
 
@@ -116,14 +117,16 @@ async function restoreEmployeeIdentifiers(
   try {
     const { data: rows } = await supabase
       .from("employees")
-      .select("email, phone, role")
+      .select("email, phone, role, org_id")
       .eq("clerk_user_id", clerkUserId)
       .neq("status", "terminated");
-    const employees = (rows ?? []) as { email: string | null; phone: string | null; role: UserRole }[];
+    const employees = (rows ?? []) as { email: string | null; phone: string | null; role: UserRole; org_id: string }[];
     if (employees.length === 0) return;
 
     const missing = missingEmployeeIdentifiers(data, employees, normalizePhone);
     if (missing.length === 0) return;
+    // A login shared by unrelated companies is the person's own to manage.
+    if (!(await loginBelongsOnlyTo(supabase, clerkUserId, employees[0].org_id))) return;
 
     const client = await clerkClient();
     for (const m of missing) {
@@ -133,6 +136,7 @@ async function restoreEmployeeIdentifiers(
           phoneE164: m.phone,
           role: employees[0].role,
           existingClerkUserId: clerkUserId,
+          mayAttach: true,
         });
         console.warn(`Restored sign-in identifier(s) on ${clerkUserId}`);
       } catch (err: any) {

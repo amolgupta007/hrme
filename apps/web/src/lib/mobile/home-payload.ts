@@ -79,6 +79,32 @@ export type AnnouncementRow = {
 };
 
 /**
+ * Announcement bodies are Markdown (the web composer and MarkdownView render
+ * them). The mobile Home card shows a two-line plain-text preview, so strip the
+ * Markdown syntax here; otherwise staff would see raw `**`, `#` and list dashes.
+ * Keeps the words, drops the markers, and folds line breaks into spaces.
+ */
+export function markdownToPreview(markdown: string): string {
+  return markdown
+    .replace(/\r\n?/g, "\n")
+    .replace(/```[\s\S]*?```/g, " ") // fenced code blocks
+    .replace(/!\[([^\]]*)\]\([^)]*\)/g, "$1") // images → alt text
+    .replace(/\[([^\]]*)\]\([^)]*\)/g, "$1") // links → link text
+    .replace(/<[^>]+>/g, " ") // inline HTML tags
+    .replace(/^[ \t]{0,3}#{1,6}[ \t]+/gm, "") // headings
+    .replace(/^[ \t]{0,3}>[ \t]?/gm, "") // blockquotes
+    .replace(/^[ \t]*([-*+]|\d+[.)])[ \t]+/gm, "") // list markers
+    .replace(/^[ \t]*([-*_][ \t]*){3,}$/gm, " ") // horizontal rules
+    .replace(/(?<!\\)(\*\*|__)(?=\S)([\s\S]*?[^\s\\])\1/g, "$2") // bold
+    .replace(/(?<!\\)(\*|_)(?=\S)([\s\S]*?[^\s\\])\1/g, "$2") // italic
+    .replace(/~~(?=\S)([\s\S]*?\S)~~/g, "$1") // strikethrough
+    .replace(/`([^`]*)`/g, "$1") // inline code
+    .replace(/\\([\\`*_{}\[\]()#+\-.!>~|])/g, "$1") // backslash escapes
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+/**
  * Shape ≤3 latest org announcements for the Home card (2a design). Caller is
  * expected to have already queried pinned-first/newest-first and limited to
  * 3 — this just maps the DB row shape to the wire DTO (kept as a pure
@@ -88,7 +114,7 @@ export function buildAnnouncements(rows: AnnouncementRow[]): MobileAnnouncementL
   return rows.slice(0, 3).map((r) => ({
     id: r.id,
     title: r.title,
-    body: r.body,
+    body: markdownToPreview(r.body),
     category: r.category ?? null,
     createdAt: r.created_at,
   }));

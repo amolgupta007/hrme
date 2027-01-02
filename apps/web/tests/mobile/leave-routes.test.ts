@@ -211,14 +211,17 @@ describe("GET /api/mobile/leave/approvals", () => {
 
   it("scopes pending requests to getManagerScopedEmployeeIds (self excluded) and shapes them", async () => {
     currentUser = { ...MANAGER };
+    // The route only counts approved leave from the current calendar year, so
+    // date the row in this year; a fixed year made the test fail from Jan 1.
+    const year = new Date().getFullYear();
     tableConfig.leave_requests = {
       rows: [
         {
           id: "lr-1",
           employee_id: "emp-2",
           policy_id: "p1",
-          start_date: "2026-08-20",
-          end_date: "2026-08-21",
+          start_date: `${year}-08-20`,
+          end_date: `${year}-08-21`,
           days: 2,
           reason: "trip",
           start_half_day: false,
